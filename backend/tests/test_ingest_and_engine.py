@@ -1,3 +1,4 @@
+import chess
 import httpx
 import pytest
 from sqlalchemy import create_engine, select
@@ -9,6 +10,7 @@ from app.db.models import Base, Blunder, Move
 from app.db.repository import SqlGameStore
 from app.domain.blunder import PositionEval
 from app.domain.normalize import normalize_game
+from app.domain.puzzle import PuzzleCheck
 from app.engine.stockfish import evaluate_game
 from app.services.analyze import analyze_stored_game
 from app.services.ingest import ingest_player
@@ -41,11 +43,16 @@ class FakeSource:
 class ScriptedEngine:
     def __init__(self, scores: list[PositionEval]) -> None:
         self._scores = scores
+        self.checked: list[str] = []
         self.closed = False
 
     def evaluate(self, board: object) -> PositionEval:
         del board
         return self._scores.pop(0)
+
+    def check_puzzle(self, board: chess.Board, best_uci: str) -> PuzzleCheck:
+        self.checked.append(board.fen())
+        return PuzzleCheck(line=("g1f3", "b8c6") if best_uci else (), single_best=bool(best_uci))
 
     def close(self) -> None:
         self.closed = True
@@ -205,6 +212,10 @@ def test_scripted_engine_persists_the_player_blunder() -> None:
     assert detail.blunders[0].best_uci == "g1f3"
     assert detail.blunders[0].best_san == "Nf3"
     assert detail.blunders[0].fen.startswith("rnbqkbnr")
+    # PUZ-02 and PUZ-05: the position before the blunder is checked once, and its line is readable.
+    assert scripted.checked == [detail.blunders[0].fen]
+    assert detail.blunders[0].single_best is True
+    assert detail.blunders[0].best_line == (("g1f3", "Nf3"), ("b8c6", "Nc6"))
     assert [(m.ply, m.san, m.best_uci, m.eval_cp, m.is_blunder) for m in detail.moves] == [
         (1, "e4", "g1f3", -100, True),
         (2, "e5", "", -80, False),
@@ -258,6 +269,52 @@ def test_a_blunder_scored_before_suggestions_is_scored_once_more() -> None:
     move = session.get(Move, rows[0].move_id)
     assert move is not None
     assert move.best_uci == "g1f3"
+
+
+def test_a_game_scored_before_puzzle_checks_gets_only_the_check() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    store = SqlGameStore(session)
+    game = normalize_game(_raw("known-game"), "hikaru")
+    assert game is not None
+    game_id = store.ensure_games("hikaru", [game])[0]
+    scores = [
+        PositionEval(cp_white=300, mate_white=None, best_uci="g1f3"),
+        PositionEval(cp_white=-100, mate_white=None),
+        PositionEval(cp_white=-80, mate_white=None),
+    ]
+    analyze_stored_game(game_id, store, ScriptedEngine(scores))
+    blunder = session.scalar(select(Blunder))
+    assert blunder is not None
+    blunder.best_line = None
+    blunder.single_best = None
+    session.commit()
+    assert store.unscored_ids("hikaru", 10) == [game_id]
+
+    # No scores are scripted, so evaluating any position again would fail.
+    again = analyze_stored_game(game_id, store, ScriptedEngine([]))
+    assert again == {"game_id": game_id, "status": "puzzles_checked", "blunders": 1}
+    assert store.unscored_ids("hikaru", 10) == []
+    note = store.library_report("hikaru").blunders[0][1]
+    assert note.single_best is True
+    assert [san for _uci, san in note.best_line] == ["Nf3", "Nc6"]
+
+
+def test_the_sql_report_lists_scored_games_with_their_opening() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    store = SqlGameStore(session)
+    scored_raw = _raw("scored")
+    scored_raw["pgn"] = '[ECOUrl "https://www.chess.com/openings/Kings-Pawn-Opening-1...e5"]\n' + scored_raw["pgn"]
+    games = [normalize_game(raw, "hikaru") for raw in (scored_raw, _raw("waiting"))]
+    ids = store.ensure_games("hikaru", [game for game in games if game is not None])
+    store.save_analysis(ids[0], [])
+    report = store.library_report("hikaru")
+    assert [(game.id, game.opponent, game.opening, game.result) for game in report.games] == [
+        (ids[0], "Opp", "King's Pawn Opening", "win")
+    ]
 
 
 def test_evaluate_game_uses_one_score_per_position() -> None:

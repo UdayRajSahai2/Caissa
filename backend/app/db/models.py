@@ -14,15 +14,13 @@ class Player(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     chesscom_username: Mapped[str] = mapped_column(String(25), unique=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    fetched_archives: Mapped[list] = mapped_column(JSON, default=list)
+    fetched_archives: Mapped[list | None] = mapped_column(JSON, default=list)
     games: Mapped[list["Game"]] = relationship(back_populates="player")
 
 
 class Game(Base):
     __tablename__ = "games"
-    __table_args__ = (
-        UniqueConstraint("player_id", "chesscom_game_id", name="uq_games_player_chesscom_game_id"),
-    )
+    __table_args__ = (UniqueConstraint("player_id", "chesscom_game_id", name="uq_games_player_chesscom_game_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
@@ -34,6 +32,7 @@ class Game(Base):
     played_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     raw_json: Mapped[dict] = mapped_column(JSON)
     player_color: Mapped[str] = mapped_column(String(5))
+    opening: Mapped[str] = mapped_column(String(80), default="")
     analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     player: Mapped[Player] = relationship(back_populates="games")
     moves: Mapped[list["Move"]] = relationship(back_populates="game")
@@ -70,7 +69,9 @@ class Blunder(Base):
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
     phase: Mapped[str] = mapped_column(String(16))
     under_time_pressure: Mapped[bool] = mapped_column(Boolean, default=False)
-
+    # The engine's line as UCI moves with spaces, and the PUZ-02 verdict. NULL until the worker checks it.
+    best_line: Mapped[str | None] = mapped_column(String(48))
+    single_best: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class SavedPlayer(Base):

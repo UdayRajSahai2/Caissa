@@ -91,7 +91,11 @@ def engine() -> Iterator[chess.engine.SimpleEngine]:
         process.quit()
 
 
-ENGINE_CLAIMS = [(name, diagram) for name, diagram in DIAGRAMS if diagram.get("expect") not in {None, "checkmate", "stalemate", "not-mate"}]
+ENGINE_CLAIMS = [
+    (name, diagram)
+    for name, diagram in DIAGRAMS
+    if diagram.get("expect") not in {None, "checkmate", "stalemate", "not-mate"}
+]
 
 
 @pytest.mark.parametrize(("name", "diagram"), ENGINE_CLAIMS, ids=[name for name, _ in ENGINE_CLAIMS])

@@ -187,9 +187,7 @@ def test_progress_needs_sign_in() -> None:
 
 def test_recording_a_puzzle_returns_xp_gained_new_badges_and_the_schedule() -> None:
     client = _client()
-    response = client.post(
-        "/me/activity/puzzle/12-31/solved?player=Magnus&phase=endgame&tz=330", headers=AUTH_HEADERS
-    )
+    response = client.post("/me/activity/puzzle/12-31/solved?player=Magnus&phase=endgame&tz=330", headers=AUTH_HEADERS)
     assert response.status_code == 200
     body = response.json()
     assert body["xp_gained"] == 10

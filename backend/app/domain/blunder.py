@@ -44,9 +44,7 @@ def judge_move(
     """ANA-03 to ANA-05. Only the requested player's moves can be blunders."""
     mover_is_white = _mover_is_white(fen_before)
     before_pov = _pov_cp(before, mover_is_white)
-    after_pov = (
-        _MATE_EQUIVALENT_CP if _delivers_mate(fen_before, uci) else _pov_cp(after, mover_is_white)
-    )
+    after_pov = _MATE_EQUIVALENT_CP if _delivers_mate(fen_before, uci) else _pov_cp(after, mover_is_white)
     loss = before_pov - after_pov
     swung = before_pov >= WINNING_CP and after_pov <= -WINNING_CP
     blunder = is_player_move and (loss >= BLUNDER_LOSS_CP or swung)
@@ -57,9 +55,7 @@ def judge_move(
         blunder_severity_cp=max(loss, 0) if blunder else 0,
         phase=phase_for(fen_before, ply),
         board_region=_destination(uci),
-        under_time_pressure=bool(
-            blunder and clock_seconds is not None and clock_seconds < TIME_PRESSURE_SECONDS
-        ),
+        under_time_pressure=bool(blunder and clock_seconds is not None and clock_seconds < TIME_PRESSURE_SECONDS),
     )
 
 

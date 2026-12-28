@@ -79,9 +79,7 @@ def local_day(at: datetime, offset_minutes: int) -> date:
     return (at + timedelta(minutes=offset_minutes)).date()
 
 
-def compute_progress(
-    events: list[Activity], today: date, offset_minutes: int, player: str | None = None
-) -> Progress:
+def compute_progress(events: list[Activity], today: date, offset_minutes: int, player: str | None = None) -> Progress:
     ordered = sorted(events, key=lambda event: event.at)
     puzzles = [event for event in ordered if event.kind == "puzzle"]
     lessons = sorted({event.ref for event in ordered if event.kind == "lesson"})
@@ -184,9 +182,7 @@ def current_streak(met: set[date], today: date) -> int:
     return streak_ending(today - timedelta(days=1), met, leading_rest=True)
 
 
-def _puzzle_states(
-    puzzles: list[Activity], offset_minutes: int
-) -> dict[tuple[str, str], tuple[PuzzleState, str]]:
+def _puzzle_states(puzzles: list[Activity], offset_minutes: int) -> dict[tuple[str, str], tuple[PuzzleState, str]]:
     """PUZ-06. Only the first attempt per puzzle per day counts. Miss: due tomorrow. First solve:
     due in 3 days. A second solve on a later day: learned. A miss at any point starts over."""
     states: dict[tuple[str, str], tuple[PuzzleState, str]] = {}

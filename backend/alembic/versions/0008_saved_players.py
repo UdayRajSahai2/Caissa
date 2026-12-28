@@ -27,7 +27,9 @@ def upgrade() -> None:
         sa.Column("saved_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.execute(
-        sa.text("INSERT INTO saved_players (user_key, username, saved_at) SELECT user_key, username, verified_at FROM chesscom_links")
+        sa.text(
+            "INSERT INTO saved_players (user_key, username, saved_at) SELECT user_key, username, verified_at FROM chesscom_links"
+        )
     )
     op.drop_table("ownership_challenges")
     op.drop_index("ix_chesscom_links_user_key", table_name="chesscom_links")

@@ -22,16 +22,10 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.execute(
-        sa.text(
-            "DELETE FROM blunders WHERE move_id IN "
-            "(SELECT id FROM moves WHERE is_blunder AND move_san LIKE '%#')"
-        )
+        sa.text("DELETE FROM blunders WHERE move_id IN (SELECT id FROM moves WHERE is_blunder AND move_san LIKE '%#')")
     )
     op.execute(
-        sa.text(
-            "UPDATE moves SET is_blunder = false, blunder_severity_cp = 0 "
-            "WHERE is_blunder AND move_san LIKE '%#'"
-        )
+        sa.text("UPDATE moves SET is_blunder = false, blunder_severity_cp = 0 WHERE is_blunder AND move_san LIKE '%#'")
     )
 
 

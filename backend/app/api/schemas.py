@@ -51,6 +51,13 @@ class GamePage(BaseModel):
     games: list[GameCardResponse]
 
 
+class LineMoveResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    uci: str
+    san: str
+
+
 class BlunderResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -66,6 +73,9 @@ class BlunderResponse(BaseModel):
     best_san: str
     reply_uci: str
     reply_san: str
+    # PUZ-05: the engine's line from this position. PUZ-02: one move is clearly best.
+    best_line: list[LineMoveResponse]
+    single_best: bool
 
 
 class ReviewMoveResponse(BaseModel):
@@ -103,6 +113,19 @@ class LibraryBlunderResponse(BlunderResponse):
     game_id: str
 
 
+class ReportGameResponse(BaseModel):
+    """WRP-01, WRP-04: one scored game. No PGN."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    opponent: str
+    opening: str
+    result: str
+    player_color: str
+    played_at: str | None
+
+
 class LibraryReportResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -111,6 +134,7 @@ class LibraryReportResponse(BaseModel):
     games_analyzed: int
     games_scored: int
     blunders: list[LibraryBlunderResponse]
+    games: list[ReportGameResponse]
 
 
 class LibraryScoreAccepted(BaseModel):

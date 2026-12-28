@@ -1,10 +1,20 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
-from app.db.cards import BlunderNote, GameCard, GameDetail, LibraryReport, ReviewMove, make_blunder_note, move_names
+from app.db.cards import (
+    BlunderNote,
+    GameCard,
+    GameDetail,
+    LibraryReport,
+    ReportGame,
+    ReviewMove,
+    make_blunder_note,
+    move_names,
+)
 from app.db.repository import StoredGame
 from app.domain.normalize import NormalizedGame
 from app.domain.position import final_fen, opponent_name
+from app.domain.puzzle import PuzzleCheck
 from app.engine.stockfish import AnalyzedMove
 
 
@@ -80,6 +90,8 @@ class MemoryGameStore:
                     played_uci=item.uci,
                     best_uci=item.best_uci,
                     reply_uci=_reply(record.analyzed or [], item.ply),
+                    best_line=None if item.puzzle is None else " ".join(item.puzzle.line),
+                    single_best=None if item.puzzle is None else item.puzzle.single_best,
                 )
             )
         moves = tuple(
@@ -98,9 +110,7 @@ class MemoryGameStore:
             )
             for item in record.analyzed or []
         )
-        return GameDetail(
-            username=record.username, card=_memory_card(record), blunders=tuple(notes), moves=moves
-        )
+        return GameDetail(username=record.username, card=_memory_card(record), blunders=tuple(notes), moves=moves)
 
     def library_counts(self, username: str) -> tuple[int, int, int]:
         owned = self._owned(username)
@@ -134,10 +144,13 @@ class MemoryGameStore:
                             played_uci=item.uci,
                             best_uci=item.best_uci,
                             reply_uci=_reply(record.analyzed or [], item.ply),
+                            best_line=None if item.puzzle is None else " ".join(item.puzzle.line),
+                            single_best=None if item.puzzle is None else item.puzzle.single_best,
                         ),
                     )
                 )
-        return LibraryReport(len(owned), analyzed, scored, tuple(notes))
+        games = tuple(_memory_report_game(record) for record in owned if record.analyzed is not None)
+        return LibraryReport(len(owned), analyzed, scored, tuple(notes), games)
 
     def unscored_ids(self, username: str, limit: int) -> list[str]:
         if limit < 1:
@@ -169,7 +182,22 @@ class MemoryGameStore:
         record = self._by_internal(internal_id)
         if record is None or record.analyzed is None:
             return False
-        return all(item.best_uci is not None for item in record.analyzed if item.judgement.is_blunder)
+        return _memory_ready(record)
+
+    def unchecked_puzzles(self, internal_id: str) -> list[tuple[int, str, str]]:
+        record = self._by_internal(internal_id)
+        waiting = [
+            item
+            for item in (record.analyzed if record is not None else None) or []
+            if item.judgement.is_blunder and item.puzzle is None
+        ]
+        found = [(item.ply, item.fen_before, item.best_uci) for item in waiting if item.best_uci is not None]
+        return found if len(found) == len(waiting) else []
+
+    def save_puzzle_checks(self, internal_id: str, checks: dict[int, PuzzleCheck]) -> None:
+        record = self._by_internal(internal_id)
+        if record is not None and record.analyzed is not None:
+            record.analyzed = [replace(item, puzzle=checks.get(item.ply, item.puzzle)) for item in record.analyzed]
 
     def save_analysis(self, internal_id: str, analyzed: list[AnalyzedMove]) -> int:
         record = self._by_internal(internal_id)
@@ -188,7 +216,21 @@ class MemoryGameStore:
 def _memory_ready(record: MemoryRecord) -> bool:
     if record.analyzed is None:
         return False
-    return all(item.best_uci is not None for item in record.analyzed if item.judgement.is_blunder)
+    return all(
+        item.best_uci is not None and item.puzzle is not None for item in record.analyzed if item.judgement.is_blunder
+    )
+
+
+def _memory_report_game(record: MemoryRecord) -> ReportGame:
+    card = _memory_card(record)
+    return ReportGame(
+        id=card.id,
+        opponent=card.opponent,
+        opening=record.game.opening,
+        result=card.result,
+        player_color=card.player_color,
+        played_at=card.played_at,
+    )
 
 
 def _memory_card(record: MemoryRecord) -> GameCard:
