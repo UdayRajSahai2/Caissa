@@ -307,3 +307,42 @@ function detail(id: string, san: string, ply: number) {
     ],
   };
 }
+
+describe("review links (HMP-04)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the linked game by itself, even when it is not on the first page", async () => {
+    const linked = {
+      id: "42",
+      result: "loss",
+      player_color: "white",
+      opponent: "zoe",
+      time_class: "blitz",
+      played_at: null,
+      final_fen: "8/8/8/8/8/8/8/8 w - - 0 1",
+      analyzed: true,
+    };
+    vi.stubGlobal("fetch", (input: RequestInfo) => {
+      const url = String(input);
+      if (url.endsWith("/games/42/analyze")) {
+        return Promise.resolve(json({ status: "ready", job_id: null, game_id: "42" }));
+      }
+      if (url.endsWith("/games/42")) {
+        return Promise.resolve(json({ ...linked, blunders: [], moves: [] }));
+      }
+      return Promise.resolve(json(emptyPage));
+    });
+    render(<GameList username="hikaru" link={{ gameId: "42", ply: 1 }} />);
+    expect(await screen.findByRole("heading", { level: 3, name: /against zoe/ })).toBeInTheDocument();
+  });
+
+  it("says so when the linked game cannot be opened", async () => {
+    vi.stubGlobal("fetch", (input: RequestInfo) =>
+      Promise.resolve(String(input).endsWith("/analyze") ? json({ detail: "That game was not found." }, 404) : json(emptyPage)),
+    );
+    render(<GameList username="hikaru" link={{ gameId: "42", ply: 1 }} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("That game was not found.");
+  });
+});

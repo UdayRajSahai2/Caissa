@@ -4,9 +4,9 @@
   align-items: center;
   gap: var(--space-12) var(--space-24);
   padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--feature-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-8);
-  background: var(--feature-face);
+  background: var(--surface);
 }
 
 .summary p {
@@ -16,10 +16,6 @@
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.summary svg {
-  color: var(--primary);
 }
 
 .met {

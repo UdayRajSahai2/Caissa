@@ -2,10 +2,9 @@
   width: min(100%, 36rem);
   max-height: 32rem;
   overflow: auto;
-  border: 1px solid var(--heat-card-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-16);
-  background: var(--heat-card);
-  box-shadow: var(--heat-card-shadow);
+  background: var(--bg);
 }
 
 .scroll:focus-visible {
@@ -16,7 +15,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  color: var(--heat-text);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -43,13 +42,13 @@
 }
 
 .table td {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
 }
 
 .chosen th,
 .chosen td {
-  background: var(--info-tint);
+  background: var(--surface-2);
 }
 
 .open {
@@ -61,15 +60,15 @@
   border-radius: var(--radius-8);
   background: transparent;
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 700;
   cursor: pointer;
 }
 
 .open[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .open:focus-visible {

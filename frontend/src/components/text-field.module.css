@@ -4,15 +4,15 @@
 }
 
 .label {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .input {
-  min-height: 44px;
+  min-height: 48px;
   width: 100%;
   padding: var(--space-8) var(--space-12);
   border: 2px solid var(--border);
-  border-radius: var(--radius-4);
+  border-radius: var(--radius-12);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -28,7 +28,7 @@
   align-items: flex-start;
   gap: var(--space-8);
   color: var(--error);
-  font-weight: 500;
+  font-weight: 600;
   margin: 0;
 }
 

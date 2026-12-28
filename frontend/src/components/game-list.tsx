@@ -30,7 +30,17 @@ type Blunder = {
 
 type GameDetail = GameCard & { blunders: Blunder[]; moves?: unknown };
 
-export function GameList({ username, refreshKey = 0 }: { username: string; refreshKey?: number }) {
+export function GameList({
+  username,
+  refreshKey = 0,
+  link = null,
+}: {
+  username: string;
+  refreshKey?: number;
+  /** A review link (HMP-04): this game opens by itself, on this move. */
+  link?: { gameId: string; ply: number } | null;
+}) {
+  const linkedId = link?.gameId;
   const regionRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
@@ -81,6 +91,9 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
       .then((body) => {
         if (!stopped) {
           setData(body);
+          if (linkedId && page === 1) {
+            return;
+          }
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           regionRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
         }
@@ -99,7 +112,7 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
     return () => {
       stopped = true;
     };
-  }, [username, page, loadAttempt, refreshKey]);
+  }, [username, page, loadAttempt, refreshKey, linkedId]);
 
   useEffect(() => {
     if (selectedId === null) {
@@ -108,6 +121,7 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     panelRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
   }, [selectedId, scoring]);
+
 
   async function changePage(next: number) {
     if (next < 1 || fetchingPage || paging.current) {
@@ -142,7 +156,15 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
     }
   }
 
-  async function openGame(game: GameCard) {
+  const openLinked = useRef(openGame);
+  openLinked.current = openGame;
+  useEffect(() => {
+    if (linkedId) {
+      void openLinked.current({ id: linkedId });
+    }
+  }, [username, linkedId]);
+
+  async function openGame(game: Pick<GameCard, "id">) {
     const mine = ticket.current + 1;
     ticket.current = mine;
     setSelectedId(game.id);
@@ -216,7 +238,8 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
 
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const selected = data?.games.find((game) => game.id === selectedId) ?? null;
+  const selected = data?.games.find((game) => game.id === selectedId) ?? (detail?.id === selectedId ? detail : null);
+  const linkedPending = selectedId !== null && selectedId === linkedId && selected === null;
 
   return (
     <section ref={regionRef} className={styles.region} aria-labelledby="games-heading">
@@ -274,6 +297,17 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
           </Button>
         </nav>
       ) : null}
+      {linkedPending ? (
+        <div ref={panelRef} className={styles.panel}>
+          {scoreError ? (
+            <p role="alert" className={styles.error}>
+              {scoreError}
+            </p>
+          ) : (
+            <FetchLoader label={messages.gameLinkLoading} />
+          )}
+        </div>
+      ) : null}
       {selected ? (
         <div ref={panelRef} className={styles.panel} role="region" aria-live="polite" aria-busy={scoring}>
           <h3>
@@ -296,6 +330,7 @@ export function GameList({ username, refreshKey = 0 }: { username: string; refre
               moves={readGameMoves(detail.moves)}
               orientation={selected.player_color === "black" ? "black" : "white"}
               opponent={selected.opponent}
+              startPly={detail.id === linkedId ? link?.ply : undefined}
             />
           ) : null}
           {detail && !scoring ? (

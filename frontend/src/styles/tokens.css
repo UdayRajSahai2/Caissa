@@ -1,79 +1,69 @@
-/* Design tokens. Each color has one job (see docs/CRAFT_REVIEW.md).
-   Brand/primary = ink blue. Accent = amber. Data = heatmap ramp only.
-   Success = green. Danger = red. Warning = orange. Surfaces = warm paper. */
+/* Blue Board design tokens. Each color has one job (spec 14.1): gold = the main button, royal blue = links and headings,
+   the royal frame = around every board, warm colors = verdicts, plum = blunder counts, midnight = footer. */
 
 :root {
   color-scheme: light;
-  --bg: #f3eee3;
-  --surface: #faf7f0;
-  --surface-2: #efe8dc;
-  --text: #1c1a17;
-  --text-2: #5c574e;
-  --primary: #1f3a5f;
-  --primary-hover: #162a46;
-  --on-primary: #ffffff;
-  --accent: #b9770e;
-  --success: #18643f;
+  --bg: #fbf7ec;
+  --surface: #ffffff;
+  --surface-2: #e4e7f2;
+  --heading: #1c2c8c;
+  --text: #111c32;
+  --text-2: #323d52;
+  --primary: #1f3bb3;
+  --primary-hover: #162a86;
+  --border: #747a8e;
+  --error: #a70123;
+  --success: #176252;
+  --field: #1c2c8c;
+  --field-mint: #c8efe0;
+  --deep: #121c5c;
+  --shadow: color-mix(in srgb, #11254b 16%, transparent);
+  /* Verdict pins: the fill and the mark on it. */
+  --blunder: #a70123;
+  --on-blunder: #f7fbfe;
+  --mistake: #f28f29;
+  --inaccuracy: #f7e555;
+  --best: #298973;
+  --on-best: #f7fbfe;
+  --heat-bar: #9d43a4;
+  --heat-tile-a: #e9ebf2;
+  --heat-tile-b: #dfe2ec;
+  --heat-ghost: #5b6b82;
+  /* The same in both themes. */
+  --action: #eab53f;
+  --action-hover: #f6c95c;
+  --on-action: #111c32;
+  --on-field: #fdfaf0;
+  --focus: var(--primary);
+  --on-deep: #fdfaf0;
   /* Google's logo needs a white ground in every theme (sign-in branding guidelines). */
   --provider-disc: #ffffff;
-  --warning: #9a4a0b;
-  --error: #b3261e;
-  --info: #1f3a5f;
-  --info-tint: #e8eef7;
-  --border: #7a7468;
-  --focus: #0b57d0;
-  --board-light: #ebecd0;
-  --board-dark: #779556;
-  --board-highlight: #ffff00;
-  --heat-text: #1c1a17;
-  --heat-quiet-ink: #1c1a17;
-  --heat-tile-a: #e4e8ee;
-  --heat-tile-b: #dbe0e8;
-  --heat-frame: #14213a;
-  --heat-frame-radius: 14px;
-  --heat-tile-radius: 3px;
-  --heat-quiet-hatch: repeating-linear-gradient(
-    45deg,
-    transparent 0 6px,
-    color-mix(in srgb, #5b6b82 14%, transparent) 6px 7px
-  );
-  --heat-quiet-border: color-mix(in srgb, #0b1b3a 45%, transparent);
-  --heat-hot: #b9770e;
-  --heat-focus: #1f3a5f;
-  --heat-gap: 2px;
-  --heat-swatch-border: color-mix(in srgb, #1c1a17 35%, transparent);
-  --heat-card: #faf7f0;
-  --heat-card-border: color-mix(in srgb, #14213a 14%, transparent);
-  --heat-card-shadow: 0 8px 30px color-mix(in srgb, #14213a 10%, transparent);
-  --heat-bar: #747272;
-  --heat-track: #dbe0e8;
-  --heat-ghost: #5b6b82;
-  --heat-tip: #142b57;
-  --heat-tip-text: #ffffff;
-  --heat-selected-edge: #0b1220;
-  --heat-selected-line: #ffffff;
+  --on-bright: #111c32;
+  /* Arrows and pins are the same in both themes; dark mode only dims the squares a little (spec 14.3). */
+  --board-light: #f6f1e3;
+  --board-dark: #94a7e4;
+  --on-board: #111c32;
+  --on-board-dark: var(--on-board);
+  /* High-contrast board setting: 13.3:1 between squares. Pieces get a hard outline in the other color. */
+  --contrast-light: #ffffff;
+  --contrast-dark: #2b2f3a;
+  --piece-outline-dark: drop-shadow(1px 0 0 #111c32) drop-shadow(-1px 0 0 #111c32) drop-shadow(0 1px 0 #111c32) drop-shadow(0 -1px 0 #111c32);
+  --piece-outline-light: drop-shadow(1px 0 0 #ffffff) drop-shadow(-1px 0 0 #ffffff) drop-shadow(0 1px 0 #ffffff) drop-shadow(0 -1px 0 #ffffff);
+  --board-edge: #4a5cab;
+  --mark-played: #a70123;
+  --mark-best: #298973;
+  --mark-heat: #9d43a4;
+  --board-size: 26rem;
+  --board-frame: 10px;
+  --board-frame-edge: 2px;
+  --heat-gap: 4px;
   /* 3D skyline (HMP-06). Side faces darken the tower color toward ink so towers read as solids. */
-  --heat-tower-shade: #0b1220;
+  --heat-tower-shade: #111c32;
   --heat-tower-tilt: 54deg;
   --heat-tower-turn: 36deg;
-  --board-size: 26rem;
-  --on-board: #1c1a17;
-  --on-board-heading: #1f3a5f;
-  --feature-face: #faf7f0;
-  --feature-border: #6b7280;
-  --feature-shadow: 0 8px 24px color-mix(in srgb, var(--heat-frame) 16%, transparent);
-  --header-bg: #1f3a5f;
-  --on-header: #ffffff;
-  --header-chip: #faf7f0;
-  --header-chip-text: #1c1a17;
-  --header-chip-accent: #b9770e;
-  --header-chip-border: #7a7468;
-  --heading: #1f3a5f;
-  --header-current: #f2c14e;
-  /* Ink on the header gold (avatar initials): 11.2:1 light, 12.4:1 dark. */
-  --on-header-current: #0b1220;
   /* Decorative dividers only; meaningful boundaries use --border (3:1). Follows --text per theme. */
   --border-soft: color-mix(in srgb, var(--text) 14%, transparent);
+  --feature-shadow: 0 8px 24px var(--shadow);
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
@@ -85,6 +75,7 @@
   --space-96: 96px;
   --radius-4: 4px;
   --radius-8: 8px;
+  --radius-12: 12px;
   --radius-16: 16px;
   --radius-pill: 9999px;
   --text-xs: 13px;
@@ -95,9 +86,8 @@
   --text-2xl: 31px;
   --text-3xl: 39px;
   --text-4xl: 49px;
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-body: var(--font-manrope), system-ui, sans-serif;
-  --font-mono: var(--font-plex), ui-monospace, monospace;
+  --font-display: var(--font-lexend), system-ui, sans-serif;
+  --font-body: var(--font-atkinson), system-ui, sans-serif;
   --header-offset: 96px;
   --duration: 180ms;
 }
@@ -105,123 +95,57 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0e1420;
-    --surface: #161d2b;
-    --surface-2: #1e2738;
-    --text: #f1ebdd;
-    --text-2: #bdb6a6;
-    --primary: #f2c14e;
-    --primary-hover: #f7d27a;
-    --on-primary: #0b1220;
-    --accent: #ffc857;
-    --success: #5fcf95;
-    --warning: #ffb020;
-    --error: #ff8a80;
-    --info: #8fb4ee;
-    --info-tint: #17233a;
-    --border: #8a93a3;
-    --focus: #8ab4f8;
-    --board-light: #ebecd0;
-    --board-dark: #779556;
-    --board-highlight: #ffff00;
-    --heat-text: #f1ebdd;
-    --heat-quiet-ink: #f1ebdd;
-    --heat-tile-a: #1a2230;
-    --heat-tile-b: #161d29;
-    --heat-frame: #14213a;
-    --heat-quiet-hatch: repeating-linear-gradient(
-      45deg,
-      transparent 0 6px,
-      color-mix(in srgb, #ffffff 8%, transparent) 6px 7px
-    );
-    --heat-quiet-border: color-mix(in srgb, #ffffff 28%, transparent);
-    --heat-swatch-border: color-mix(in srgb, #e9e6df 45%, transparent);
-    --heat-hot: #ffc857;
-    --heat-focus: #8fb4ee;
-    --heat-card: #161d2b;
-    --heat-card-border: color-mix(in srgb, #ffffff 12%, transparent);
-    --heat-card-shadow: 0 8px 30px color-mix(in srgb, #000000 32%, transparent);
-    --heat-bar: #b2a874;
-    --heat-track: #2a3344;
-    --heat-ghost: rgba(255, 255, 255, 0.12);
-    --heat-tip: #0b1220;
-    --heat-tip-text: #ffffff;
-    --heat-selected-edge: #0b1220;
-    --heat-selected-line: #ffffff;
-    --on-board: #1c1a17;
-    --on-board-heading: #8fb4ee;
-    --feature-face: #161d2b;
-    --feature-border: #6b778c;
-    --feature-shadow: 0 8px 24px color-mix(in srgb, #000000 40%, transparent);
-    --header-bg: #0a0f19;
-    --on-header: #f1ebdd;
-    --header-chip: #161d2b;
-    --header-chip-text: #f1ebdd;
-    --header-chip-accent: #ffc857;
-    --heading: #f1ebdd;
-    --header-current: #ffc857;
-    --on-header-current: #0b1220;
-    --header-chip-border: #8a93a3;
+    --bg: #0a0c14;
+    --surface: #141826;
+    --surface-2: #1f2538;
+    --heading: #f4f1e8;
+    --text: #f4f1e8;
+    --text-2: #bfc3d2;
+    --primary: #eab53f;
+    --primary-hover: #f6c95c;
+    --border: #7a8099;
+    --error: #ff8f98;
+    --success: #80e2b9;
+    --field: #151d42;
+    --field-mint: #092d24;
+    --deep: #06070d;
+    --shadow: color-mix(in srgb, #000000 40%, transparent);
+    --blunder: #d32d43;
+    --best: #80e2b9;
+    --on-best: #111c32;
+    --board-light: #e6e1d3;
+    --board-dark: #91a2dc;
+    --heat-bar: #cc7bd1;
+    --heat-tile-a: #1a1f30;
+    --heat-tile-b: #22283b;
+    --heat-ghost: color-mix(in srgb, #ffffff 14%, transparent);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1420;
-  --surface: #161d2b;
-  --surface-2: #1e2738;
-  --text: #f1ebdd;
-  --text-2: #bdb6a6;
-  --primary: #f2c14e;
-  --primary-hover: #f7d27a;
-  --on-primary: #0b1220;
-  --accent: #ffc857;
-  --success: #5fcf95;
-  --warning: #ffb020;
-  --error: #ff8a80;
-  --info: #8fb4ee;
-  --info-tint: #17233a;
-  --border: #8a93a3;
-  --focus: #8ab4f8;
-  --board-light: #ebecd0;
-  --board-dark: #779556;
-  --board-highlight: #ffff00;
-  --heat-text: #f1ebdd;
-  --heat-quiet-ink: #f1ebdd;
-  --heat-tile-a: #1a2230;
-  --heat-tile-b: #161d29;
-  --heat-frame: #14213a;
-  --heat-quiet-hatch: repeating-linear-gradient(
-    45deg,
-    transparent 0 6px,
-    color-mix(in srgb, #ffffff 8%, transparent) 6px 7px
-  );
-  --heat-quiet-border: color-mix(in srgb, #ffffff 28%, transparent);
-  --heat-swatch-border: color-mix(in srgb, #e9e6df 45%, transparent);
-  --heat-hot: #ffc857;
-  --heat-focus: #8fb4ee;
-  --heat-card: #161d2b;
-  --heat-card-border: color-mix(in srgb, #ffffff 12%, transparent);
-  --heat-card-shadow: 0 8px 30px color-mix(in srgb, #000000 32%, transparent);
-  --heat-bar: #b2a874;
-  --heat-track: #2a3344;
-  --heat-ghost: rgba(255, 255, 255, 0.12);
-  --heat-tip: #0b1220;
-  --heat-tip-text: #ffffff;
-  --heat-selected-edge: #0b1220;
-  --heat-selected-line: #ffffff;
-  --on-board: #1c1a17;
-  --on-board-heading: #8fb4ee;
-  --feature-face: #161d2b;
-  --feature-border: #6b778c;
-  --feature-shadow: 0 8px 24px color-mix(in srgb, #000000 40%, transparent);
-  --header-bg: #0a0f19;
-  --on-header: #f1ebdd;
-  --header-chip: #161d2b;
-  --header-chip-text: #f1ebdd;
-  --header-chip-accent: #ffc857;
-  --heading: #f1ebdd;
-  --header-current: #ffc857;
-  --on-header-current: #0b1220;
-  --header-chip-border: #8a93a3;
+  --bg: #0a0c14;
+  --surface: #141826;
+  --surface-2: #1f2538;
+  --heading: #f4f1e8;
+  --text: #f4f1e8;
+  --text-2: #bfc3d2;
+  --primary: #eab53f;
+  --primary-hover: #f6c95c;
+  --border: #7a8099;
+  --error: #ff8f98;
+  --success: #80e2b9;
+  --field: #151d42;
+  --field-mint: #092d24;
+  --deep: #06070d;
+  --shadow: color-mix(in srgb, #000000 40%, transparent);
+  --blunder: #d32d43;
+  --best: #80e2b9;
+  --on-best: #111c32;
+  --board-light: #e6e1d3;
+  --board-dark: #91a2dc;
+  --heat-bar: #cc7bd1;
+  --heat-tile-a: #1a1f30;
+  --heat-tile-b: #22283b;
+  --heat-ghost: color-mix(in srgb, #ffffff 14%, transparent);
 }

@@ -19,6 +19,10 @@ function move(overrides: Partial<ReviewMove>): ReviewMove {
     bestSan: "d4",
     replyUci: "",
     replySan: "",
+    bestLine: [],
+    singleBest: true,
+    opponent: "",
+    playedAt: null,
     gameId: "7",
     ...overrides,
   };
@@ -64,10 +68,10 @@ describe("weakness report copy", () => {
     const report = buildWeaknessReport([move({ severityCp: 10_000, underTimePressure: true })], 1);
     const text = exportText(exportLines("Hikaru", report, "6 November 2026"));
     expect(text).toContain("Weakness report for Hikaru");
-    expect(text).toContain("Based on 1 blunders in 1 scored games.");
+    expect(text).toContain("Based on 1 blunder in 1 scored game.");
     expect(text).toContain("What stands out\n---------------");
     expect(text).toContain("Try this:");
-    expect(text).toContain("Middlegame: 1 blunders (100%), average loss Only mates, 1 under 30 seconds.");
+    expect(text).toContain("Middlegame: 1 blunder (100%), average loss Only mates, 1 under 30 seconds.");
     expect(text).toContain("11. Nf3 in game 7. Allowed mate. Better move: d4. Under 30 seconds.");
     expect(text).toContain("Made on 6 November 2026 with Caissa, free and open source.");
   });

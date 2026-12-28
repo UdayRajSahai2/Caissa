@@ -9,14 +9,12 @@
   align-items: center;
   gap: var(--space-8);
   margin: 0;
-  color: var(--error);
 }
 
 .clock {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  color: var(--warning);
 }
 
 .stage {
@@ -70,15 +68,15 @@
 .betterMark {
   width: var(--space-24);
   height: var(--space-8);
-  border-radius: var(--radius-pill);
 }
 
 .playedMark {
-  background: var(--error);
+  background: var(--mark-played);
 }
 
+/* Dashed like the arrow it explains. */
 .betterMark {
-  background: var(--success);
+  background: repeating-linear-gradient(90deg, var(--best) 0 6px, transparent 6px 9px);
 }
 
 .nav {

@@ -1,0 +1,71 @@
+.pin {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  overflow: visible;
+}
+
+.shape {
+  fill: var(--pin);
+}
+
+.mark {
+  fill: var(--on-pin);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.tick {
+  fill: none;
+  stroke: var(--on-pin);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blunder {
+  --pin: var(--blunder);
+  --on-pin: var(--on-blunder);
+}
+
+.mistake {
+  --pin: var(--mistake);
+  --on-pin: var(--on-bright);
+}
+
+.mistake .mark {
+  font-size: 20px;
+}
+
+.inaccuracy {
+  --pin: var(--inaccuracy);
+  --on-pin: var(--on-bright);
+}
+
+.inaccuracy .mark {
+  font-size: 14px;
+}
+
+.best {
+  --pin: var(--best);
+  --on-pin: var(--on-best);
+}
+
+/* Forced colors drop the fills, so the shape is drawn as an outline. */
+@media (forced-colors: active) {
+  .shape {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 2;
+  }
+
+  .mark {
+    fill: CanvasText;
+  }
+
+  .tick {
+    stroke: CanvasText;
+  }
+}

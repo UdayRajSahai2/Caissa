@@ -1,0 +1,66 @@
+.answer {
+  max-width: 60ch;
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 48rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4) var(--space-16);
+  align-items: center;
+}
+
+.track {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* The value sits after the bar, so the longest bar leaves room for it. */
+.bar {
+  width: calc(var(--share) * (100% - 3rem) / 100);
+  min-width: 2px;
+  height: var(--space-16);
+  border-radius: 0 var(--radius-4) var(--radius-4) 0;
+  background: var(--heat-bar);
+}
+
+.value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dates,
+.games,
+.note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 768px) {
+  .rows li {
+    grid-template-columns: 14rem minmax(0, 1fr) 5rem;
+  }
+
+  .track {
+    grid-column: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

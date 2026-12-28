@@ -16,5 +16,6 @@ export function ChessPiece({ code }: { code: string }) {
   if (!src) {
     return null;
   }
-  return <img className={styles.piece} src={src} alt="" draggable={false} />;
+  // eslint-disable-next-line @next/next/no-img-element -- 12 small local SVGs; the optimizer does not handle SVG.
+  return <img className={`${styles.piece} ${code === code.toUpperCase() ? styles.white : styles.black}`} src={src} alt="" draggable={false} />;
 }

@@ -38,7 +38,7 @@ summary {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -46,18 +46,26 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 500;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.2;
   margin: 0;
 }
 
-h1 {
+h1,
+h2 {
   color: var(--heading);
+}
+
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
 h2 {
-  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -73,8 +81,8 @@ a {
   left: var(--space-16);
   top: var(--space-16);
   transform: translateY(-200%);
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--action);
+  color: var(--on-action);
   padding: var(--space-8) var(--space-16);
   min-height: 44px;
   border-radius: var(--radius-8);
@@ -95,11 +103,15 @@ a {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--header-bg);
-  color: var(--on-header);
-  border-bottom: 2px solid var(--header-current);
-  /* The page focus blue is 1.8:1 on the light header; gold is 6.8:1 (light) and 12.5:1 (dark). */
-  --focus: var(--header-current);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg);
+}
+
+@media (max-width: 639px) {
+  /* Three rows tall on a phone: it scrolls away instead of covering the board (A11-04). */
+  .site-header {
+    position: relative;
+  }
 }
 
 .site-nav-static {
@@ -114,7 +126,7 @@ a {
   align-items: center;
   min-height: 44px;
   padding: 0 var(--space-12);
-  color: var(--on-header);
+  color: var(--text);
 }
 
 @media (min-width: 1024px) {
@@ -140,20 +152,16 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-16);
-  --surface: var(--header-chip);
-  --text: var(--header-chip-text);
-  --primary: var(--header-chip-text);
-  --accent: var(--header-chip-accent);
-  --border: var(--header-chip-border);
 }
 
-/* Brand: the gold knight mark and the serif wordmark, both in the header gold (6.8:1 light, 12.5:1 dark). */
+/* Brand: the knight mark and the wordmark share one color. */
 .logo {
   gap: var(--space-8);
-  color: var(--header-current);
+  color: var(--text);
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 500;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   text-decoration: none;
   min-height: 44px;
   display: inline-flex;
@@ -164,7 +172,7 @@ a {
   width: 22px;
   height: 34px;
   flex: none;
-  background: var(--header-current);
+  background: currentColor;
   -webkit-mask: url("/logo-mark.png") center / contain no-repeat;
   mask: url("/logo-mark.png") center / contain no-repeat;
 }
@@ -175,10 +183,16 @@ a {
 }
 
 .site-footer {
-  border-top: var(--space-4) solid var(--accent);
-  background: var(--surface);
+  border-top: 1px solid var(--border-soft);
+  background: var(--deep);
+  color: var(--on-deep);
   margin-top: var(--space-64);
-  padding-block: var(--space-32);
+  padding-block: var(--space-48);
+  --focus: var(--on-deep);
+}
+
+.site-footer a {
+  color: inherit;
 }
 
 .site-footer-inner {

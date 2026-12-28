@@ -11,7 +11,7 @@
 .player {
   margin: calc(var(--space-16) * -1) 0 0;
   color: var(--text-2);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
 }
 
@@ -40,7 +40,6 @@
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
-  border-left: var(--space-8) solid var(--border);
   border-radius: var(--radius-8);
   font: inherit;
   cursor: pointer;
@@ -67,29 +66,24 @@
   }
 }
 
-.win {
-  border-left-color: var(--success);
-}
-
-.loss {
-  border-left-color: var(--error);
-}
-
-.draw {
-  border-left-color: var(--text-2);
-}
-
 .result {
+  justify-self: start;
+  padding: var(--space-4) var(--space-12);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-8);
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-weight: 700;
 }
 
+/* Red and orange are for verdicts, so a result is told by its word and a filled or outlined tag. */
 .win .result {
-  color: var(--success);
+  border-color: transparent;
+  background: var(--field-mint);
 }
 
-.loss .result {
-  color: var(--error);
+.draw .result {
+  border-color: transparent;
+  background: var(--surface-2);
 }
 
 .opponent {
@@ -134,7 +128,6 @@
 .battle {
   width: min(280px, 100%);
   height: auto;
-  border: var(--space-4) solid var(--board-light);
   border-radius: var(--radius-8);
 }
 

@@ -20,6 +20,10 @@ function blunder(playedUci: string, ply: number, severityCp: number): ReviewMove
     bestSan: "",
     replyUci: "",
     replySan: "",
+    bestLine: [],
+    singleBest: true,
+    opponent: "",
+    playedAt: null,
     gameId: "101",
   };
 }
@@ -35,9 +39,16 @@ function square(name: string): HTMLElement {
 }
 
 describe("library heatmap", () => {
+  it("shows a number on every square that has a blunder (HMP-03)", () => {
+    render(<LibraryHeatmap username="hikaru" moves={MOVES} />);
+    expect(square("f3")).toHaveTextContent("2");
+    expect(square("e4")).toHaveTextContent("1");
+    expect(square("a5")).toHaveTextContent("");
+  });
+
   it("gives the board one tab stop and moves focus with the arrow keys", async () => {
     const user = userEvent.setup({ delay: null });
-    render(<LibraryHeatmap moves={MOVES} />);
+    render(<LibraryHeatmap username="hikaru" moves={MOVES} />);
 
     const stops = within(board())
       .getAllByRole("button")
@@ -61,7 +72,7 @@ describe("library heatmap", () => {
 
   it("announces the drill-down when a square is chosen from the keyboard", async () => {
     const user = userEvent.setup({ delay: null });
-    render(<LibraryHeatmap moves={MOVES} />);
+    render(<LibraryHeatmap username="hikaru" moves={MOVES} />);
 
     square("f3").focus();
     await user.keyboard("{Enter}");
@@ -74,7 +85,7 @@ describe("library heatmap", () => {
 
   it("keeps the same named squares in the 3D skyline view", async () => {
     const user = userEvent.setup({ delay: null });
-    render(<LibraryHeatmap moves={MOVES} />);
+    render(<LibraryHeatmap username="hikaru" moves={MOVES} />);
 
     await user.click(screen.getByRole("button", { name: "3D skyline" }));
     expect(screen.getByRole("button", { name: "3D skyline" })).toHaveAttribute("aria-pressed", "true");
@@ -85,7 +96,7 @@ describe("library heatmap", () => {
 
   it("offers a table with the same numbers that drills down to the games", async () => {
     const user = userEvent.setup({ delay: null });
-    render(<LibraryHeatmap moves={MOVES} />);
+    render(<LibraryHeatmap username="hikaru" moves={MOVES} />);
 
     await user.click(screen.getByRole("button", { name: "Table" }));
     const table = screen.getByRole("table", { name: "Blunders by square, busiest first" });

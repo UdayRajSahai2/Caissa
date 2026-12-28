@@ -67,9 +67,22 @@ describe("heatmap selection", () => {
     expect(squareButton("f3")).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("shows the starting piece beside the count, and hides it when pieces are off", () => {
+    const board = (showPieces: boolean) => (
+      <BlunderBoard model={model()} metric="count" orientation="white" selected={null} showPieces={showPieces} onSelect={() => undefined} />
+    );
+    const { rerender } = render(board(true));
+    expect(squareButton("a1")).toHaveTextContent("4");
+    expect(squareButton("a1").children).toHaveLength(2);
+    rerender(board(false));
+    expect(squareButton("a1")).toHaveTextContent("4");
+    expect(squareButton("a1").children).toHaveLength(1);
+  });
+
   it("fills the matching hottest-square row when that square is selected", () => {
     render(
       <HeatInsight
+        username="hikaru"
         model={model()}
         metric="count"
         color="all"

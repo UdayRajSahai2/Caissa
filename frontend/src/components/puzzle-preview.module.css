@@ -1,0 +1,31 @@
+.preview {
+  display: grid;
+  gap: var(--space-24);
+  align-items: center;
+  margin-top: var(--space-32);
+  padding: var(--space-24);
+  border-radius: var(--radius-16);
+  background: var(--field-mint);
+}
+
+.copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+}
+
+.copy h3 {
+  font-size: var(--text-xl);
+}
+
+.boards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+@media (min-width: 768px) {
+  .preview {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 32rem);
+  }
+}

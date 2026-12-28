@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ChessPiece } from "@/components/chess-piece";
+import { VerdictPin } from "@/components/verdict-pin";
 import {
   cellsFromFen,
   movePiece,
@@ -12,23 +13,30 @@ import {
   type BoardOrientation,
   type BoardPiece,
 } from "@/lib/chess-board";
+import type { MoveVerdict } from "@/lib/game-review";
 import { nextSquareIndex } from "@/lib/heat-board";
 import { arrowEnds, heatLevel } from "@/lib/review";
+import { messages } from "@/messages/en";
 import styles from "./review-board.module.css";
 
-type Arrow = { uci: string; tone: "blunder" | "best" };
+/** Red is the move played, green the better one. A pin names the verdict on the target square. */
+export type BoardArrow = { uci: string; tone: "blunder" | "best"; pin?: MoveVerdict };
 
 type ReviewBoardProps = {
   fen: string;
   orientation: BoardOrientation;
-  arrows?: readonly Arrow[];
+  arrows?: readonly BoardArrow[];
   marks?: Record<string, number>;
   label: string;
   travelUci?: string;
   selectedSquare?: string | null;
   hintSquares?: readonly string[];
+  /** Where the selected piece may go: a dot, or a ring when it captures (A11-08). */
+  targets?: ReadonlyMap<string, { capture: boolean }>;
   wrongSquare?: string | null;
   onSquare?: (square: string) => void;
+  /** Escape lets go of the selected piece (A11-08). */
+  onCancel?: () => void;
   /** Dragging is an extra way to move (A11-06): clicking and the keyboard always work too. */
   canDrag?: (square: string) => boolean;
   onDrop?: (from: string, to: string) => void;
@@ -47,8 +55,10 @@ export function ReviewBoard({
   travelUci,
   selectedSquare,
   hintSquares = [],
+  targets,
   wrongSquare,
   onSquare,
+  onCancel,
   canDrag,
   onDrop,
 }: ReviewBoardProps) {
@@ -91,6 +101,10 @@ export function ReviewBoard({
   }, [fen, travelUci]);
 
   function onBoardKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      onCancel?.();
+      return;
+    }
     const index = cells.findIndex((cell) => cell.square === active);
     const next = index < 0 ? null : nextSquareIndex(index, event.key);
     const square = next === null ? undefined : cells[next]?.square;
@@ -163,6 +177,7 @@ export function ReviewBoard({
       >
         {cells.map((cell) => {
           const count = marks?.[cell.square] ?? 0;
+          const target = targets?.get(cell.square);
           const hinted = hintSquares.includes(cell.square);
           const className = [
             styles.square,
@@ -170,6 +185,7 @@ export function ReviewBoard({
             HEAT[heatLevel(count, peak)],
             selectedSquare === cell.square ? styles.selected : "",
             hinted ? styles.hint : "",
+            target ? (target.capture ? styles.targetCapture : styles.target) : "",
             wrongSquare === cell.square ? styles.wrong : "",
             traveled && (cell.square === traveled.from || cell.square === traveled.to) ? styles.traveled : "",
           ]
@@ -191,7 +207,7 @@ export function ReviewBoard({
                 className={className}
                 data-square={cell.square}
                 tabIndex={cell.square === active ? 0 : -1}
-                aria-label={squareName(cell.square, cell.code)}
+                aria-label={squareName(cell.square, cell.code) + (target ? messages.boardCanMoveHere : "")}
                 aria-pressed={selectedSquare === cell.square}
                 onFocus={() => setCursor(cell.square)}
                 onClick={() => {
@@ -221,6 +237,11 @@ export function ReviewBoard({
             <ArrowShape key={`${arrow.tone}-${arrow.uci}`} uci={arrow.uci} tone={arrow.tone} orientation={orientation} />
           ))}
         </svg>
+        <div className={styles.pins} aria-hidden="true">
+          {arrows.map((arrow) => (
+            <SquarePin key={`${arrow.tone}-${arrow.uci}`} arrow={arrow} orientation={orientation} />
+          ))}
+        </div>
         <div className={styles.pieces} aria-hidden="true">
           {pieces.map((piece) => (
             <PlacedPiece
@@ -286,6 +307,22 @@ function PlacedPiece({
   );
 }
 
+/** Sits on the corner of the target square that faces away from the arrow, so neither covers the other. */
+function SquarePin({ arrow, orientation }: { arrow: BoardArrow; orientation: BoardOrientation }) {
+  const ends = arrowEnds(arrow.uci);
+  const from = ends ? squareGrid(ends.from, orientation) : null;
+  const to = ends ? squareGrid(ends.to, orientation) : null;
+  if (!from || !to || !arrow.pin || arrow.pin === "good") {
+    return null;
+  }
+  const corner = `${from.file > to.file ? styles.pinLeft : styles.pinRight} ${from.rank < to.rank ? styles.pinBottom : styles.pinTop}`;
+  return (
+    <span className={styles.pinSquare} style={{ left: `${to.file * 12.5}%`, top: `${to.rank * 12.5}%` }}>
+      <VerdictPin verdict={arrow.pin} className={`${styles.pin} ${corner}`} />
+    </span>
+  );
+}
+
 function ArrowShape({
   uci,
   tone,
@@ -304,7 +341,7 @@ function ArrowShape({
   if (!from || !to) {
     return null;
   }
-  const shape = arrowGeometry(from, to);
+  const shape = arrowGeometry(from, to, tone === "blunder" ? 0.28 : 0.08);
   if (!shape) {
     return null;
   }
@@ -318,7 +355,8 @@ function ArrowShape({
   );
 }
 
-function arrowGeometry(from: { x: number; y: number }, to: { x: number; y: number }) {
+/** inset keeps the tip clear of the piece that lands there; the better move's square stays empty, so it reaches further in. */
+function arrowGeometry(from: { x: number; y: number }, to: { x: number; y: number }, inset: number) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
@@ -328,7 +366,7 @@ function arrowGeometry(from: { x: number; y: number }, to: { x: number; y: numbe
   const ux = dx / length;
   const uy = dy / length;
   const start = { x: from.x + ux * 0.28, y: from.y + uy * 0.28 };
-  const tip = { x: to.x - ux * 0.28, y: to.y - uy * 0.28 };
+  const tip = { x: to.x - ux * inset, y: to.y - uy * inset };
   const head = 0.36;
   const base = { x: tip.x - ux * head, y: tip.y - uy * head };
   const wing = head * 0.42;

@@ -7,10 +7,10 @@
 .option {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
+  justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  padding: var(--space-8) var(--space-12);
+  padding: var(--space-8);
   border: 2px solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -22,24 +22,18 @@
 
 .option[aria-checked="true"] {
   font-weight: 700;
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
 }
 
-/* Wide header: icons only, so the signed-in header stays on one row. Each button keeps its
-   aria-label, and the chosen theme keeps its bold border (not color alone). */
-@media (min-width: 1024px) {
-  .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-
-  .option {
-    justify-content: center;
-    padding-inline: var(--space-12);
-  }
+/* Icons only, so the header stays short on phones and on one row when wide. Each button keeps its
+   aria-label, and the chosen theme is the filled one. */
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }

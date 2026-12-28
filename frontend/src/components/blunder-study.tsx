@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Timer, TriangleAlert } from "lucide-react";
+import { Timer } from "lucide-react";
 import { Button } from "@/components/button";
 import { PuzzleAttempt } from "@/components/puzzle-attempt";
-import { ReviewBoard } from "@/components/review-board";
+import { ReviewBoard, type BoardArrow } from "@/components/review-board";
+import { VerdictPin } from "@/components/verdict-pin";
 import type { BoardOrientation } from "@/lib/chess-board";
 import {
   arrowCaption,
@@ -51,7 +52,7 @@ export function BlunderStudy({
   return (
     <div className={styles.study}>
       <h4 className={styles.heading}>
-        <TriangleAlert size={20} strokeWidth={1.75} aria-hidden="true" />
+        <VerdictPin verdict="blunder" />
         {heading}
       </h4>
       <div className={styles.stage}>
@@ -138,13 +139,13 @@ function Pattern({ moves, orientation }: { moves: readonly ReviewMove[]; orienta
   );
 }
 
-function arrowsFor(move: ReviewMove): { uci: string; tone: "blunder" | "best" }[] {
-  const arrows: { uci: string; tone: "blunder" | "best" }[] = [];
+function arrowsFor(move: ReviewMove): BoardArrow[] {
+  const arrows: BoardArrow[] = [];
   if (arrowEnds(move.playedUci)) {
-    arrows.push({ uci: move.playedUci, tone: "blunder" });
+    arrows.push({ uci: move.playedUci, tone: "blunder", pin: "blunder" });
   }
   if (arrowEnds(move.bestUci) && move.bestUci !== move.playedUci) {
-    arrows.push({ uci: move.bestUci, tone: "best" });
+    arrows.push({ uci: move.bestUci, tone: "best", pin: "best" });
   }
   return arrows;
 }

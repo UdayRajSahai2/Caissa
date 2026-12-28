@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import {
+  BookOpen,
   FileText,
   Gauge,
   ImageDown,
@@ -15,6 +17,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/button";
 import { MasteryBars } from "@/components/mastery-bars";
+import { OpeningTable } from "@/components/opening-table";
+import { TrendChart } from "@/components/trend-chart";
+import { VerdictPin } from "@/components/verdict-pin";
+import { gameName } from "@/lib/game-name";
+import { gamesPath } from "@/lib/player";
+import type { ReportGame } from "@/lib/report-games";
 import { reportImage, readImageTheme, saveFile } from "@/lib/report-image";
 import type { ReviewMove } from "@/lib/review";
 import {
@@ -38,6 +46,7 @@ const ICONS: Record<InsightId, LucideIcon> = {
   piece: Swords,
   square: MapPin,
   swing: TrendingDown,
+  opening: BookOpen,
 };
 
 /** The detailed weakness report (WRP-01, WRP-02) with image and text downloads (SHR-02). */
@@ -45,16 +54,18 @@ export function WeaknessReport({
   username,
   moves,
   gamesScored,
+  games = [],
 }: {
   username: string;
   moves: readonly ReviewMove[];
   gamesScored: number;
+  games?: readonly ReportGame[];
 }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
   const [failed, setFailed] = useState(false);
   const baseId = useId();
-  const report = buildWeaknessReport(moves, gamesScored);
+  const report = buildWeaknessReport(moves, gamesScored, games);
   const cards = insightCards(report);
 
   function lines() {
@@ -136,8 +147,12 @@ export function WeaknessReport({
         </section>
       )}
 
+      {report.trend ? <TrendChart trend={report.trend} /> : null}
+
+      {report.openings.length > 0 ? <OpeningTable rows={report.openings} /> : null}
+
       {report.blunders > 0 ? (
-        <section aria-labelledby={`${baseId}-phases`}>
+        <section>
           <h4 id={`${baseId}-phases`}>{messages.reportPhasesHeading}</h4>
           <div className={styles.scroll} role="region" aria-labelledby={`${baseId}-phases`} tabIndex={0}>
             <table className={styles.table}>
@@ -177,11 +192,13 @@ export function WeaknessReport({
               <li key={move.key}>
                 <span className={styles.moveLine}>
                   <span className={styles.badge}>
-                    <TriangleAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <VerdictPin verdict="blunder" />
                     {messages.heatBlunderBadge}
                   </span>
                   <span className={styles.move}>
-                    {fill(messages.reportCostlyMove, { move: move.label, game: move.gameId })}
+                    <Link href={gamesPath(username, move)}>
+                      {fill(messages.reportCostlyMove, { move: move.label, game: gameName(move) })}
+                    </Link>
                   </span>
                   {move.underTimePressure ? (
                     <span className={styles.clock}>

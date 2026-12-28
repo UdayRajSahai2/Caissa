@@ -5,6 +5,7 @@ import { BlunderBoard } from "@/components/blunder-board";
 import { HeatInsight } from "@/components/heat-insight";
 import { HeatTable } from "@/components/heat-table";
 import { Tooltip } from "@/components/tooltip";
+import { fill } from "@/lib/fill";
 import { buildHeat, type HeatColor, type HeatMetric, type HeatModel } from "@/lib/heat-board";
 import type { ReviewMove } from "@/lib/review";
 import { messages } from "@/messages/en";
@@ -18,7 +19,7 @@ const VIEWS: readonly { id: HeatView; label: string }[] = [
   { id: "table", label: messages.heatViewTable },
 ];
 
-export function LibraryHeatmap({ moves }: { moves: readonly ReviewMove[] }) {
+export function LibraryHeatmap({ username, moves }: { username: string; moves: readonly ReviewMove[] }) {
   const [metric, setMetric] = useState<HeatMetric>("count");
   const [color, setColor] = useState<HeatColor>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -71,6 +72,7 @@ export function LibraryHeatmap({ moves }: { moves: readonly ReviewMove[] }) {
         />
       )}
       <HeatInsight
+        username={username}
         model={model}
         metric={metric}
         color={color}
@@ -96,5 +98,5 @@ function selectionSentence(square: string | null, model: HeatModel): string {
   if (count === 0) {
     return `${square}: ${messages.heatNoneHere}`;
   }
-  return `${count} ${messages.heatBlunders} ${messages.heatAnnounceOn} ${square}. ${messages.heatAnnounceMore}`;
+  return `${fill(messages.heatBlunders, { count })} ${messages.heatAnnounceOn} ${square}. ${messages.heatAnnounceMore}`;
 }

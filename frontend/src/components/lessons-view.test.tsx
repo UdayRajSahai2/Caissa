@@ -20,6 +20,10 @@ function move(overrides: Partial<ReviewMove>): ReviewMove {
     bestSan: "e4",
     replyUci: "e7e5",
     replySan: "e5",
+    bestLine: [],
+    singleBest: true,
+    opponent: "",
+    playedAt: null,
     gameId: "1",
     ...overrides,
   };

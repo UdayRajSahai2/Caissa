@@ -1,4 +1,13 @@
 import { HEAT_MATE_CP, pieceOf, type HeatPiece } from "@/lib/heat-board";
+import {
+  buildTrend,
+  openingRows,
+  OPENING_ROWS,
+  weakestOpening,
+  type OpeningRow,
+  type ReportGame,
+  type Trend,
+} from "@/lib/report-games";
 import { betterMoveLabel, destination, moveLabel, type ReviewMove } from "@/lib/review";
 
 /** A blunder this large (5 pawns) or an allowed mate usually throws away the game. */
@@ -22,6 +31,9 @@ export type CostlyMove = {
   key: string;
   label: string;
   gameId: string;
+  ply: number;
+  opponent: string;
+  playedAt: string | null;
   severityCp: number;
   mate: boolean;
   better: string;
@@ -40,13 +52,21 @@ export type WeaknessReport = {
   square: { id: string; count: number } | null;
   bigSwings: number;
   costliest: CostlyMove[];
+  openings: OpeningRow[];
+  weakestOpening: OpeningRow | null;
+  trend: Trend | null;
 };
 
 /** Aggregates stored blunders into the numbers behind each insight (WRP-01). Pure, so it is cheap to test. */
-export function buildWeaknessReport(moves: readonly ReviewMove[], games: number): WeaknessReport {
+export function buildWeaknessReport(
+  moves: readonly ReviewMove[],
+  games: number,
+  scored: readonly ReportGame[] = [],
+): WeaknessReport {
   const blunders = moves.length;
   const phases = REPORT_PHASES.map((id) => phaseRow(id, moves, blunders));
   const underPressure = moves.filter((move) => move.underTimePressure).length;
+  const openings = openingRows(scored, moves);
   return {
     blunders,
     games,
@@ -65,11 +85,17 @@ export function buildWeaknessReport(moves: readonly ReviewMove[], games: number)
         key: `${move.gameId}:${move.ply}`,
         label: moveLabel(move.ply, move.san),
         gameId: move.gameId,
+        ply: move.ply,
+        opponent: move.opponent,
+        playedAt: move.playedAt,
         severityCp: move.severityCp,
         mate: move.severityCp >= HEAT_MATE_CP,
         better: betterMoveLabel(move),
         underTimePressure: move.underTimePressure,
       })),
+    openings: openings.slice(0, OPENING_ROWS),
+    weakestOpening: weakestOpening(openings, scored),
+    trend: buildTrend(scored, moves),
   };
 }
 

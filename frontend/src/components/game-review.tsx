@@ -2,20 +2,16 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  CircleAlert,
-  CircleHelp,
-  Star,
-  TriangleAlert,
-  type LucideIcon,
 } from "lucide-react";
+import { BoardTools } from "@/components/board-tools";
 import { Button } from "@/components/button";
 import { useProgress } from "@/components/progress-provider";
-import { ReviewBoard } from "@/components/review-board";
+import { ReviewBoard, type BoardArrow } from "@/components/review-board";
+import { VerdictPin } from "@/components/verdict-pin";
 import { playBoardSound } from "@/lib/board-sound";
 import { moveSoundKind, type BoardOrientation } from "@/lib/chess-board";
 import {
@@ -27,7 +23,6 @@ import {
   reviewGame,
   sideAccuracy,
   verdictCounts,
-  VERDICT_SYMBOL,
   type GameMove,
   type MoveVerdict,
   type ReviewedMove,
@@ -44,13 +39,6 @@ const VERDICT_TEXT: Record<MoveVerdict, string> = {
   mistake: messages.verdictMistake,
   blunder: messages.verdictBlunder,
 };
-const VERDICT_ICON: Record<MoveVerdict, LucideIcon> = {
-  best: Star,
-  good: Check,
-  inaccuracy: CircleHelp,
-  mistake: CircleAlert,
-  blunder: TriangleAlert,
-};
 const GRAPH_W = 600;
 const GRAPH_H = 120;
 const TIME_H = 80;
@@ -61,16 +49,20 @@ export function GameReview({
   moves: stored,
   orientation,
   opponent,
+  startPly,
 }: {
   gameId: string;
   moves: readonly GameMove[];
   orientation: BoardOrientation;
   opponent: string;
+  /** Open on this move, when a link names one (HMP-04). */
+  startPly?: number;
 }) {
   const moves = reviewGame(stored);
   const { record } = useProgress();
   const clean = !stored.some((move) => move.isPlayerMove && move.isBlunder);
-  const [step, setStep] = useState(() => firstStep(moves));
+  const [step, setStep] = useState(() => (startPly === undefined ? firstStep(moves) : Math.min(startPly, moves.length)));
+  const [flipped, setFlipped] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
   const headingId = useId();
   const total = moves.length;
@@ -135,8 +127,8 @@ export function GameReview({
           <p className={styles.countsLabel}>{messages.gameReviewCounts}</p>
           <ul>
             {VERDICTS.map((verdict) => (
-              <li key={verdict} className={styles[verdict]}>
-                <VerdictIcon verdict={verdict} />
+              <li key={verdict}>
+                <MovePin verdict={verdict} />
                 <span>{VERDICT_TEXT[verdict]}</span>
                 <strong>{counts[verdict]}</strong>
               </li>
@@ -151,10 +143,11 @@ export function GameReview({
           <ReviewBoard
             fen={current ? current.fenBefore : (moves[0]?.fenBefore ?? "")}
             travelUci={current?.uci}
-            orientation={orientation}
+            orientation={flipped ? (playerWhite ? "black" : "white") : orientation}
             arrows={current ? arrowsFor(current) : []}
             label={current ? fill(messages.gameReviewBoard, { number: moveNumber(current), san: current.san }) : messages.gameReviewBoardStart}
           />
+          <BoardTools flipped={flipped} onFlip={() => setFlipped((value) => !value)} />
         </div>
         <div className={styles.side}>
           <div className={styles.detail} aria-live="polite">
@@ -190,11 +183,11 @@ export function GameReview({
                       tabIndex={step === move.ply || (step === 0 && move.ply === 1) ? 0 : -1}
                       aria-current={step === move.ply ? "step" : undefined}
                       aria-label={moveAria(move)}
-                      className={`${styles.move} ${styles[move.verdict]}`}
+                      className={styles.move}
                       onClick={() => go(move.ply)}
                     >
                       {move.san}
-                      <span aria-hidden="true">{VERDICT_SYMBOL[move.verdict]}</span>
+                      <MovePin verdict={move.verdict} />
                     </button>
                   ) : (
                     <span key="empty" />
@@ -216,8 +209,8 @@ export function GameReview({
           <ul>
             {moments.map((move) => (
               <li key={move.ply}>
-                <button type="button" className={`${styles.moment} ${styles[move.verdict]}`} onClick={() => go(move.ply)}>
-                  <VerdictIcon verdict={move.verdict} />
+                <button type="button" className={styles.moment} onClick={() => go(move.ply)}>
+                  <MovePin verdict={move.verdict} />
                   {moveNumber(move)} {move.san}
                   <span className={styles.momentVerdict}>{VERDICT_TEXT[move.verdict]}</span>
                 </button>
@@ -243,9 +236,9 @@ function AccuracyCard({ label, value }: { label: string; value: number | null })
   );
 }
 
-function VerdictIcon({ verdict }: { verdict: MoveVerdict }) {
-  const Icon = VERDICT_ICON[verdict];
-  return <Icon size={16} strokeWidth={2} aria-hidden="true" />;
+/** The verdict's pin, or an empty slot for Good so rows stay aligned. */
+function MovePin({ verdict }: { verdict: MoveVerdict }) {
+  return verdict === "good" ? <span /> : <VerdictPin verdict={verdict} />;
 }
 
 function MoveDetail({ move }: { move: ReviewedMove }) {
@@ -256,8 +249,8 @@ function MoveDetail({ move }: { move: ReviewedMove }) {
     <>
       <p className={styles.current}>
         {moveNumber(move)} {move.san}
-        <span className={`${styles.chip} ${styles[move.verdict]}`}>
-          <VerdictIcon verdict={move.verdict} />
+        <span className={styles.chip}>
+          <MovePin verdict={move.verdict} />
           {VERDICT_TEXT[move.verdict]}
         </span>
       </p>
@@ -294,20 +287,43 @@ function EvalGraph({ moves, step, onPick }: { moves: readonly ReviewedMove[]; st
           if (!point || (move.verdict !== "mistake" && move.verdict !== "blunder")) {
             return null;
           }
+          const x = clamp(point.x, GRAPH_W);
+          const y = clamp(point.y, GRAPH_H);
           return move.verdict === "blunder" ? (
             <polygon
               key={move.ply}
               className={styles.blunderMark}
-              points={`${point.x},${point.y - 7} ${point.x - 6},${point.y + 5} ${point.x + 6},${point.y + 5}`}
+              points={octagon(x, y, 7)}
             />
           ) : (
-            <circle key={move.ply} className={styles.mistakeMark} cx={point.x} cy={point.y} r={5} />
+            <rect key={move.ply} className={styles.mistakeMark} x={x - 5} y={y - 5} width={10} height={10} rx={2.5} />
           );
         })}
       </svg>
       <figcaption className={styles.hint}>{messages.gameReviewGraphNote}</figcaption>
     </figure>
   );
+}
+
+/** Keeps a graph mark fully inside the frame on the first and last moves. */
+function clamp(value: number, size: number): number {
+  return Math.min(size - 9, Math.max(9, value));
+}
+
+/** The blunder pin's shape, so the graph and the pins read as one system. */
+function octagon(x: number, y: number, radius: number): string {
+  const cut = radius * 0.4;
+  const corners = [
+    [-cut, -radius],
+    [cut, -radius],
+    [radius, -cut],
+    [radius, cut],
+    [cut, radius],
+    [-cut, radius],
+    [-radius, cut],
+    [-radius, -cut],
+  ] as const;
+  return corners.map(([dx, dy]) => `${x + dx},${y + dy}`).join(" ");
 }
 
 function TimeGraph({ moves, step, longest }: { moves: readonly ReviewedMove[]; step: number; longest: ReviewedMove | null }) {
@@ -371,13 +387,13 @@ function moveAria(move: ReviewedMove): string {
   return move.seconds === null ? text : text + fill(messages.gameReviewMoveSeconds, { seconds: move.seconds });
 }
 
-function arrowsFor(move: ReviewedMove): { uci: string; tone: "blunder" | "best" }[] {
+function arrowsFor(move: ReviewedMove): BoardArrow[] {
   if (move.verdict === "best" || move.verdict === "good" || !move.bestUci || move.bestUci === move.uci) {
     return [];
   }
   return [
-    { uci: move.uci, tone: "blunder" },
-    { uci: move.bestUci, tone: "best" },
+    { uci: move.uci, tone: "blunder", pin: move.verdict },
+    { uci: move.bestUci, tone: "best", pin: "best" },
   ];
 }
 

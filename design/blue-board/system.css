@@ -1,0 +1,25 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · job: try · idea: "The board is calm blue so the move that lost the game is the loudest thing on it" · vibe: "a bright, clear chess lesson"
+ * paper: oklch(98% 0.006 240) · accent: oklch(47% 0.19 262) · display: Lexend · body: Atkinson Hyperlegible Next · nav: mark, destinations, theme and sign in · footer: the name large over credits · imagery: the product · signature: today and Blue Board seen through color blindness
+ * axes: light/geometric-sans/cool · posture: full palette · contrast: pass · modes: light+dark · data: sample · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, colors are grouped by job instead of one long swatch wall */
+@import url("./tokens.css");
+@import url("./base.css");
+@import url("./ui.css");
+/* Today's and the new verdicts, as seen with full vision and simulated deuteranopia (Machado 2009). */
+:root { --sim-before-blunder-normal: #b3261e; --sim-before-blunder-deutan: #756916; --sim-before-mistake-normal: #9a4a0b; --sim-before-mistake-deutan: #756708; --sim-before-inaccuracy-normal: #1f3a5f; --sim-before-inaccuracy-deutan: #21375e; --sim-before-best-normal: #18643f; --sim-before-best-deutan: #5a5541; --sim-after-blunder-normal: #a70123; --sim-after-blunder-deutan: #685d1c; --sim-after-mistake-normal: #f28f29; --sim-after-mistake-deutan: #c5b02a; --sim-after-inaccuracy-normal: #f7e555; --sim-after-inaccuracy-deutan: #fee65e; --sim-after-best-normal: #298973; --sim-after-best-deutan: #777775; }
+.head, .nav { background: var(--color-field); } .head__in { display: grid; gap: var(--space-md); padding-block: var(--space-xl) var(--space-2xl); }
+h1 { font-size: var(--text-display); font-weight: 800; } h2 { font-size: var(--text-section); }
+.lead { font-size: var(--text-lead); max-width: 46ch; color: var(--color-ink-2); }
+.sys { display: grid; gap: var(--space-4xl); padding-block: var(--space-3xl); } .part { display: grid; gap: var(--space-xl); }
+.job { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--space-xl); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); } .job p { margin-top: var(--space-xs); color: var(--color-ink-2); }
+.sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--space-lg); margin: 0; padding: 0; list-style: none; } .sws li { display: grid; gap: var(--space-3xs); align-content: start; font-size: var(--text-sm); } .sws b { font-size: var(--text-md); }
+.sw { height: 84px; margin-bottom: var(--space-xs); border-radius: var(--radius-control); background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 16%, transparent); } code { font-family: var(--font-body); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.cmps, .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl); } .cmp { display: grid; gap: var(--space-lg); }
+.cmp__row { display: grid; gap: var(--space-xs); } .cmp__row > div { display: grid; grid-template-columns: repeat(4, 1fr); } .cmp__row i { height: 88px; background: var(--c); } .cmp__row i:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); } .cmp__row i:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.pins { display: flex; flex-wrap: wrap; gap: var(--space-xl) var(--space-2xl); font-size: var(--text-lg); } .pins .pin { width: 64px; height: 64px; }
+.type { display: grid; gap: var(--space-xl); } .type > div { display: grid; gap: var(--space-xs); } .type span { color: var(--color-muted); font-size: var(--text-sm); }
+.t1 { font: 800 var(--text-display)/1.04 var(--font-display); letter-spacing: var(--tracking-display); } .t2 { font: 600 var(--text-title)/1.2 var(--font-display); } .t3 { font-size: var(--text-3xl); font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; } .stack { display: grid; gap: var(--space-lg); align-content: start; }
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); } .state { display: grid; gap: var(--space-sm); align-content: start; justify-items: start; padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.skel { display: grid; gap: var(--space-xs); width: 100%; } .skel i { height: 20px; border-radius: 6px; background: var(--color-paper-3); } .skel i:last-child { width: 60%; }
+@media (max-width: 60rem) { .job, .cmps, .pair, .states { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } }

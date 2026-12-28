@@ -1,0 +1,34 @@
+/* Hallmark · shape: five colour fields, one job each · genre: modern-minimal · theme: custom · job: try · idea: "The board is calm blue so the move that lost the game is the loudest thing on it" · vibe: "a bright, clear chess lesson"
+ * paper: oklch(98% 0.006 240) · accent: oklch(47% 0.19 262) · display: Lexend · body: Atkinson Hyperlegible Next · hero: head and form left, a real lost position right · nav: mark, destinations, theme and sign in · footer: the name large over credits · imagery: the product · signature: the losing move marked on the board
+ * axes: light/geometric-sans/cool · posture: full palette · contrast: pass · fold: pass · modes: light+dark · data: sample · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: E, dark mode moved the board colours; the board is now fixed in both themes */
+@import url("./tokens.css");
+@import url("./base.css");
+@import url("./ui.css");
+h2 { font-size: var(--text-section); }
+.lead { font-size: var(--text-lead); max-width: 36ch; color: var(--color-ink-2); }
+.top, .nav { background: var(--color-field); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: var(--space-2xl); align-items: center; padding-block: var(--space-lg) var(--space-2xl); }
+.hero h1 { font-size: clamp(2.5rem, 4.6vw, 4.25rem); font-weight: 800; line-height: 1.04; max-width: 12ch; }
+.hero__text { display: grid; gap: var(--space-lg); justify-items: start; } .hero__text .field { width: 100%; max-width: 440px; }
+.hero figure, .solve figure { margin: 0; } .cap { margin-top: var(--space-md); font-weight: 600; color: var(--color-ink-2); }
+.sec { padding-block: var(--section-gap-s); }
+.verdicts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-columns); margin: var(--space-2xl) 0 0; }
+.verdicts div { display: grid; align-content: start; gap: var(--space-sm); } .verdicts .pin { width: 112px; height: 112px; margin-bottom: var(--space-sm); }
+.verdicts dt { display: grid; font: 600 var(--text-title)/1.2 var(--font-display); } .verdicts dd { margin: 0; max-width: 24ch; color: var(--color-ink-2); }
+.map { background: var(--color-field-plum); } .map__grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: var(--space-3xl); align-items: center; }
+.map__text { display: grid; gap: var(--space-lg); }
+.big { font: 800 clamp(4.5rem, 9vw, 8rem)/1 var(--font-display); letter-spacing: -0.05em; }
+.phases { display: grid; gap: var(--space-lg); margin-top: var(--space-2xl); }
+.phase { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-lg); align-items: center; }
+.phase h3 { font-size: var(--text-title); } .phase__bar { display: flex; align-items: center; min-height: 72px; width: var(--w); padding: 0 var(--space-lg); border-radius: var(--radius-control); background: var(--color-heat-2); color: var(--color-on-heat-2); font: 700 var(--text-2xl)/1 var(--font-display); }
+.phase--top .phase__bar { background: var(--color-heat-4); color: var(--color-on-heat-4); }
+.solve { background: var(--color-field-mint); } .solve__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: var(--space-3xl); align-items: center; }
+.solve__text { display: grid; gap: var(--space-lg); justify-items: start; } .solve__say { display: flex; align-items: center; gap: var(--space-sm); min-height: 3.2rem; font-size: var(--text-lead); font-weight: 600; }
+.play { position: absolute; inset: 0; z-index: 3; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); }
+.play button { border: 0; padding: 0; background: transparent; cursor: pointer; }
+.play button:hover { box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--color-on-board) 45%, transparent); }
+.play button:active, .play button[aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--color-on-board); }
+.play button:disabled { cursor: not-allowed; } .play button:focus-visible { outline: 3px solid var(--color-on-board); outline-offset: -5px; }
+@media (max-width: 60rem) { .hero, .map__grid, .solve__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } .hero figure, .solve figure, .map .heatwrap { max-width: 540px; } .verdicts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .verdicts .pin { width: 80px; height: 80px; } .phase { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); } .phase__bar { min-height: 60px; } }

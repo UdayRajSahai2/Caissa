@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gamesPath, playerNameFromSegment, playerPath, readPlayerView } from "@/lib/player";
+import { gamesPath, playerNameFromSegment, playerPath, readGameLink, readPlayerView } from "@/lib/player";
 
 describe("player urls", () => {
   it("builds the dashboard, view, and games paths", () => {
@@ -15,6 +15,14 @@ describe("player urls", () => {
     expect(readPlayerView("lessons")).toBe("lessons");
   });
 
+  it("reads back the review link it builds, and ignores anything malformed (HMP-04)", () => {
+    const path = gamesPath("hikaru", { gameId: "42", ply: 23 });
+    expect(path).toBe("/player/hikaru/games?game=42&ply=23");
+    expect(readGameLink(new URLSearchParams(path.split("?")[1]))).toEqual({ gameId: "42", ply: 23 });
+    for (const query of ["", "game=42", "game=42&ply=-1", "game=../x&ply=2", "game=42&ply=99999"]) {
+      expect(readGameLink(new URLSearchParams(query))).toBeNull();
+    }
+  });
 });
 
 describe("player name from the url", () => {

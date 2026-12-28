@@ -1,46 +1,26 @@
-/* Full-bleed hero: the battle plate fills the right half and fades into the page,
-   so text always sits on the plain page color (contrast never depends on the photo). */
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.plate {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  max-height: 22rem;
-  width: 100%;
-  -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
-  mask-image: linear-gradient(to bottom, black 55%, transparent);
-}
-
-/* The knight stands right of center in the photo; keep it in frame at every crop. */
-.battle {
-  object-fit: cover;
-  object-position: 64% 50%;
-}
-
 .heroInner {
-  position: relative;
-  padding-block: var(--space-24) var(--space-48);
+  display: grid;
+  gap: var(--space-32);
+  padding-block: var(--space-32) var(--space-48);
 }
 
 .intro {
   display: grid;
+  align-content: center;
   gap: var(--space-24);
+  min-width: 0;
   max-width: 36rem;
 }
 
 .intro h1 {
+  max-width: 14ch;
   font-size: var(--text-3xl);
-  line-height: 1.12;
-  max-width: 18ch;
+  line-height: 1.06;
 }
 
 .lead {
-  max-width: 52ch;
+  max-width: 44ch;
+  color: var(--text-2);
   font-size: var(--text-lg);
   line-height: 1.5;
 }
@@ -58,20 +38,42 @@
   margin-top: 3px;
 }
 
+/* The hero's frame also holds the caption, so the board inside drops its own. */
+.position {
+  --board-size: min(30rem, 60vh);
+  --board-frame: 0px;
+  --board-frame-edge: 0px;
+  --pad: var(--space-12);
+  width: min(100%, calc(var(--board-size) + 2 * var(--pad) + 4px));
+  min-width: 0;
+  margin: 0;
+  padding: var(--pad);
+  border: 2px solid var(--action);
+  border-radius: var(--radius-16);
+  background: var(--field);
+}
+
+.position figcaption {
+  margin-top: var(--space-16);
+  color: var(--on-field);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
 .features {
   display: grid;
   gap: var(--space-24);
-  padding-block: var(--space-48) 0;
+  padding-block: var(--space-64) 0;
 }
 
 .features h2 {
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
 }
 
 .featureList {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-16);
+  gap: var(--space-32) var(--space-48);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -81,17 +83,13 @@
   display: grid;
   align-content: start;
   gap: var(--space-12);
-  padding: var(--space-24);
-  border: 1px solid var(--feature-border);
-  border-radius: var(--radius-8);
-  background: var(--feature-face);
+}
+
+.feature svg {
+  color: var(--primary);
 }
 
 .feature h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--primary);
   font-size: var(--text-lg);
 }
 
@@ -102,30 +100,18 @@
 }
 
 @media (min-width: 1024px) {
-  .hero {
-    min-height: 34rem;
-    display: grid;
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-64);
     align-items: center;
   }
 
-  /* The photo starts just right of the page center and the text column stops before it
-     (46vw at most), so at every width from 1024px up the text sits on the plain page color. */
-  .plate {
-    position: absolute;
-    inset: 0 0 0 calc(50% + var(--space-32));
-    width: auto;
-    max-height: none;
-    aspect-ratio: auto;
-    z-index: -1;
-    -webkit-mask-image: linear-gradient(to right, transparent, black 30%);
-    mask-image: linear-gradient(to right, transparent, black 30%);
+  .position {
+    --pad: var(--space-24);
+    width: calc(var(--board-size) + 2 * var(--pad) + 4px);
   }
 
-  .heroInner {
-    padding-block: var(--space-64);
-  }
-
-  .intro {
-    max-width: min(38rem, 46vw);
+  .intro h1 {
+    font-size: clamp(var(--text-4xl), 5vw, 64px);
   }
 }

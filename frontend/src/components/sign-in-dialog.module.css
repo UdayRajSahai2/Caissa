@@ -4,7 +4,7 @@
   max-height: calc(100vh - var(--space-32));
   margin: auto;
   padding: 0;
-  border: 1px solid var(--feature-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-16);
   background: var(--surface);
   color: var(--text);
@@ -12,7 +12,7 @@
 }
 
 .dialog::backdrop {
-  background: color-mix(in srgb, var(--header-bg) 70%, transparent);
+  background: color-mix(in srgb, var(--deep) 70%, transparent);
 }
 
 .body {
@@ -29,7 +29,7 @@
 }
 
 .head h2 {
-  color: var(--heading);
+  color: var(--text);
   font-size: var(--text-2xl);
 }
 

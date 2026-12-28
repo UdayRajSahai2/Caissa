@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Activity, CheckCircle2, GraduationCap, Grid3x3, Puzzle, type LucideIcon } from "lucide-react";
 import { LibraryHeatmap } from "@/components/library-heatmap";
 import { LessonsView } from "@/components/lessons-view";
+import { PuzzlePreview } from "@/components/puzzle-preview";
 import { PuzzleTrainer } from "@/components/puzzle-trainer";
 import { WeaknessReport } from "@/components/weakness-report";
 import { Button } from "@/components/button";
@@ -197,6 +198,10 @@ export function LibraryReport({
           loading={loading}
           error={error}
           onRetry={() => setAttempt((value) => value + 1)}
+          onPuzzles={() => {
+            onView("puzzles");
+            document.getElementById(tabId(baseId, "puzzles"))?.focus();
+          }}
         />
       </div>
     </section>
@@ -269,6 +274,7 @@ function ReportPanel({
   loading,
   error,
   onRetry,
+  onPuzzles,
 }: {
   view: ReportView;
   stale: boolean;
@@ -277,6 +283,7 @@ function ReportPanel({
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  onPuzzles: () => void;
 }) {
   if (loading && !report) {
     return <p role="status">{messages.libraryScoring}</p>;
@@ -311,9 +318,19 @@ function ReportPanel({
           </>
         )}
       </div>
-      {view === "heatmap" ? <LibraryHeatmap moves={report.moves} /> : null}
+      {view === "heatmap" ? (
+        <>
+          <LibraryHeatmap username={username} moves={report.moves} />
+          <PuzzlePreview moves={report.moves} onOpen={onPuzzles} />
+        </>
+      ) : null}
       {view === "report" ? (
-        <WeaknessReport username={username} moves={report.moves} gamesScored={report.gamesScored} />
+        <WeaknessReport
+          username={username}
+          moves={report.moves}
+          gamesScored={report.gamesScored}
+          games={report.games}
+        />
       ) : null}
       {view === "puzzles" ? <PuzzleTrainer moves={report.moves} username={username} /> : null}
       {view === "lessons" ? <LessonsView moves={report.moves} /> : null}
