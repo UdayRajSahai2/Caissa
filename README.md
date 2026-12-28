@@ -151,25 +151,8 @@ Open http://localhost:3000. The API docs are at http://127.0.0.1:8000/docs while
 
 ## Deploying
 
-Three processes, one database, one Redis:
-
-| Process | Runs | Notes |
-| --- | --- | --- |
-| Website | `frontend/`, `npm run build` then `npm run start`, or Vercel with `frontend` as the root directory | The only public part |
-| API | the image from `backend/Dockerfile` | Keep it private to the website |
-| Worker | the same image, with the command below | Give it the most CPU; Stockfish runs here |
-
-```bash
-docker build -t caissa-backend backend
-
-alembic upgrade head                                                    # once per release, before the new code starts
-celery -A app.worker.celery_app worker -Q ingestion,analysis            # the worker's command
-```
-
-The API and worker read the settings in `.env.example` from the environment: set `POSTGRES_*`, the three Redis URLs, and
-`INTERNAL_TOKEN`. The image already sets `STOCKFISH_PATH` and turns the API docs off. The website needs everything in
-`frontend/.env.example`, with `NEXTAUTH_URL` set to the public https address. Then go through "Before a public deploy" in
-[`SECURITY.md`](SECURITY.md).
+[`DEPLOY.md`](DEPLOY.md) puts the whole site on one small server, step by step: HTTPS, automatic restarts, nightly database
+backups, and a check that everything works. The setup is in [`deploy/`](deploy/compose.yml), and CI starts it on every push.
 
 ## Testing and quality
 
@@ -215,6 +198,8 @@ caissa/
 ├── game-insights-spec.md  product specification with requirement IDs
 ├── SECURITY.md            security controls
 ├── ACCESSIBILITY.md       what was checked, and what was not
+├── DEPLOY.md              how to run the live site
+├── deploy/                the live site: Docker Compose, Caddy, backups
 └── compose.yml            local PostgreSQL and Redis
 ```
 

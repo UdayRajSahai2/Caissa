@@ -1,0 +1,29 @@
+name: deploy-check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Starts the whole live setup from deploy/ on a throwaway machine and talks to it over https.
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings, filled in the way DEPLOY.md says
+        run: |
+          cp .env.example .env
+          sed -i "s/^SITE_DOMAIN=.*/SITE_DOMAIN=localhost/" .env
+          for name in POSTGRES_PASSWORD INTERNAL_TOKEN NEXTAUTH_SECRET; do
+            sed -i "s/^$name=$/$name=$(openssl rand -hex 32)/" .env
+          done
+      - run: docker compose up -d --build
+      - run: sh smoke-test.sh
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 60

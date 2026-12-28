@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentUserKey } from "@/lib/auth";
 import { readChallenge } from "@/lib/bot-check-shared";
 import { CLEARANCE_COOKIE, CLEARANCE_SECONDS, clearanceToken, verifySolution } from "@/lib/bot-check-server";
+import { isThisSite } from "@/lib/site";
 import { messages } from "@/messages/en";
 
 /** AUTH-05: a correct answer earns an hour of clearance, in an http-only cookie bound to this user. */
 export async function POST(request: NextRequest) {
-  if (request.headers.get("origin") !== request.nextUrl.origin) {
+  if (!isThisSite(request.headers.get("origin"))) {
     return NextResponse.json({ detail: messages.proxyOtherSite }, { status: 403 });
   }
   const user = await currentUserKey();

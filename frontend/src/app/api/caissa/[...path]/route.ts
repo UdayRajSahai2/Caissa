@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { currentUserKey } from "@/lib/auth";
 import { CLEARANCE_COOKIE, hasClearance } from "@/lib/bot-check-server";
 import { proxyTarget, startsWork } from "@/lib/proxy-path";
+import { isThisSite } from "@/lib/site";
 import { messages } from "@/messages/en";
 
 /**
@@ -27,7 +28,7 @@ async function forward(request: NextRequest, context: Context, method: "GET" | "
     return NextResponse.json({ detail: messages.proxyUnknown }, { status: 404 });
   }
   // A POST starts work; it must come from a page on this site (defense in depth beside SameSite cookies).
-  if (method === "POST" && request.headers.get("origin") !== request.nextUrl.origin) {
+  if (method === "POST" && !isThisSite(request.headers.get("origin"))) {
     return NextResponse.json({ detail: messages.proxyOtherSite }, { status: 403 });
   }
   const user = await currentUserKey();

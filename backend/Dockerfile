@@ -1,4 +1,4 @@
-# One image for the API and the worker: the same code, started two ways (README, "Deploying").
+# One image for the API and the worker: the same code, started two ways (DEPLOY.md).
 FROM python:3.12-slim-bookworm
 
 RUN apt-get update \

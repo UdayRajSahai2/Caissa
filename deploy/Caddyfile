@@ -1,0 +1,4 @@
+# Caddy gets and renews the HTTPS certificate by itself and sends http visitors to https.
+{$SITE_DOMAIN} {
+	reverse_proxy web:3000
+}

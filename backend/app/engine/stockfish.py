@@ -33,7 +33,8 @@ class StockfishEngine(Engine):
         if not path:
             raise EngineUnavailable("Stockfish is not configured on this machine.")
         try:
-            self._engine = chess.engine.SimpleEngine.popen_uci(path)
+            # A busy or small server can need several seconds to load the engine; the default limit is 10.
+            self._engine = chess.engine.SimpleEngine.popen_uci(path, timeout=30)
         except (OSError, chess.engine.EngineError) as exc:
             raise EngineUnavailable("Stockfish is not configured on this machine.") from exc
         self._depth = depth

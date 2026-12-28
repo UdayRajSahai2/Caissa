@@ -1,0 +1,166 @@
+# The whole live site on one server (DEPLOY.md). Only Caddy is reachable from the internet.
+name: caissa-live
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-backend: &backend
+  <<: *defaults
+  image: caissa-backend
+  build: ../backend
+  environment: &backend-env
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: caissa
+    POSTGRES_DB: caissa
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in deploy/.env}
+    INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set it in deploy/.env}
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+    REDIS_CACHE_URL: redis://redis:6379/2
+    CORS_ORIGINS: https://${SITE_DOMAIN:?set it in deploy/.env}
+    CHESSCOM_USER_AGENT: ${CHESSCOM_USER_AGENT:?set it in deploy/.env}
+    STOCKFISH_DEPTH: ${STOCKFISH_DEPTH:-14}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2-alpine
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    <<: *defaults
+    image: caissa-web
+    build: ../frontend
+    environment:
+      CAISSA_API_URL: http://api:8000
+      CAISSA_INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      NEXTAUTH_URL: https://${SITE_DOMAIN}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set it in deploy/.env}
+      GITHUB_ID: ${GITHUB_ID:-}
+      GITHUB_SECRET: ${GITHUB_SECRET:-}
+      GOOGLE_ID: ${GOOGLE_ID:-}
+      GOOGLE_SECRET: ${GOOGLE_SECRET:-}
+    networks: [edge, app]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Downloads have their own worker, so a new player never waits behind someone else's scoring.
+  downloads:
+    <<: *backend
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "ingestion", "--concurrency=1", "--loglevel=info"]
+    networks: [app]
+
+  scoring:
+    <<: *backend
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "analysis", "--concurrency=${SCORING_PROCESSES:-1}", "--loglevel=info"]
+    # The website gets the CPU first when both want it.
+    cpu_shares: 512
+    networks: [app]
+
+  # Updates the database once, before the API and the workers start.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    networks: [app]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: caissa
+      POSTGRES_DB: caissa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [app]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caissa -d caissa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    <<: *defaults
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One database copy now, then one every night at 02:00 UTC. Keeps 7 days in deploy/backups.
+  backup:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: caissa
+      PGDATABASE: caissa
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    networks: [app]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  edge:
+  app:
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  redis_data:

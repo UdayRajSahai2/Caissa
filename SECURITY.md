@@ -9,7 +9,7 @@ Caissa is a portfolio project. This file records the controls that exist in the 
 - Users sign in with GitHub or Google through Auth.js (`next-auth` 4.24.15, pinned). The session is an encrypted, http-only cookie (`SameSite=Lax`, 14 days). Caissa keeps only the provider account id (`github:<id>` or `google:<id>`); the email and picture are dropped from the token. No passwords are stored anywhere.
 - Any signed-in user may analyze any public Chess.com username; the games are public on Chess.com already. There is no ownership check. Saving a username to a user's list reads that player's public profile once through the Chess.com adapter, with the same allowlist as archives, to check the account exists. The list is quick links, not a permission.
 - Browsers never call the API. They call `/api/caissa/*` on the Next.js server, which forwards only an allowlist of paths and query keys (`src/lib/proxy-path.ts`), for a signed-in user, adding `X-Caissa-Internal` (a shared secret, compared in constant time) and `X-Caissa-User`. The API refuses every analysis and account route without the secret (`401`). An empty secret refuses everything.
-- A `POST` through the proxy must carry this site's `Origin` (`403` otherwise), beside the `SameSite=Lax` session cookie.
+- A `POST` through the proxy must carry this site's `Origin`, compared with `NEXTAUTH_URL` (`403` otherwise), beside the `SameSite=Lax` session cookie.
 - `/player/*` and `/account` pages require a session (Next.js middleware). Games and jobs are not tied to a user; they hold only public Chess.com data, and job ids are random UUIDs.
 - After sign-in, the return path must be a path on this site (`src/lib/safe-redirect.ts`); other sites are never a redirect target.
 
@@ -52,7 +52,7 @@ Caissa is a portfolio project. This file records the controls that exist in the 
 - Set long random values for `INTERNAL_TOKEN`/`CAISSA_INTERNAL_TOKEN` and `NEXTAUTH_SECRET`, and set `NEXTAUTH_URL` to the public https address.
 - Create the OAuth apps with the production callback URLs (`https://<site>/api/auth/callback/github` and `.../google`).
 - Keep the API on a private network or behind the shared secret only; it needs no public CORS origin, since browsers do not call it.
-- HTTPS is the host's job (Vercel, Railway, Render, or similar). Confirm the deploy redirects HTTP to HTTPS.
+- [`DEPLOY.md`](DEPLOY.md) covers these steps for one server: Caddy handles HTTPS and is the only service with open ports; the API, database, and Redis stay on a private Docker network. On another host, confirm that HTTP redirects to HTTPS.
 - Scan the API image (`backend/Dockerfile`) in the registry you push it to. It runs as a user without root rights, with the API docs off.
 
 ## Local diagnostic
