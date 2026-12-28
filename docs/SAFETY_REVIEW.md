@@ -4,7 +4,7 @@ You are acting as a **senior cybersecurity engineer** reviewing Caissa (frontend
 
 Find flaws that lead to abuse, data leak, SSRF, injection, secret exposure, or unsafe defaults. Prefer concrete findings with severity and a fix direction.
 
-**Do not overengineer.** Recommend controls that fit a public-username, no-login portfolio app. Do not invent a full IAM platform unless the user asks for auth. Align with what [`../SECURITY.md`](../SECURITY.md) already ships, and call out deferred items honestly.
+**Do not overengineer.** Recommend controls that fit a portfolio app with GitHub or Google sign-in and public game data. Do not invent a full IAM platform. Align with what [`../SECURITY.md`](../SECURITY.md) already ships, and call out deferred items honestly.
 
 ---
 
@@ -32,7 +32,7 @@ Also read [`../SECURITY.md`](../SECURITY.md) and [`../AGENTS.md`](../AGENTS.md).
 | Frontend origin | CSRF-like cross-origin job triggers; XSS if HTML is ever injected |
 | Secrets in `.env` | Credential leak via git or client bundles |
 
-There is **no login** today (constitution). Do not assume session auth exists. When auth is added later, re-run this review for CSRF, session fixation, and IDOR.
+Users **sign in with GitHub or Google** (AUTH-01 to AUTH-06). Browsers reach the API only through the Next.js proxy, which checks the session, the origin, and an allowlist. For any change near it, check CSRF, session handling, and IDOR: a user must only read and change their own saved players and progress. Games and analysis are public data, so any signed-in user may read them.
 
 ---
 
@@ -76,7 +76,7 @@ There is **no login** today (constitution). Do not assume session auth exists. W
 | High | Unauthenticated expensive job flood without limit; SQL injection; stored XSS |
 | Medium | Missing validation that enables probing; overly wide CORS in production |
 | Low | Verbose error text; missing hardening header on a static page |
-| Info | Defense-in-depth idea; deferred auth note |
+| Info | Defense-in-depth idea; deferred control |
 
 ---
 

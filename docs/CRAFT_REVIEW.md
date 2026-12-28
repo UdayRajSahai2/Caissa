@@ -33,8 +33,8 @@ Read [`../game-insights-spec.md`](../game-insights-spec.md) Section 14 (design s
 ## Visual and design-system craft
 
 - [ ] Colors, type, spacing, radius, and motion use tokens from `frontend/src/styles/tokens.css` / globals — no one-off hex in components
-- [ ] Cards and tabs share one language (cream + border; selected = solid primary fill)
-- [ ] Heatmap frame, quiet tiles, and legend stay consistent with paper / ink / amber chrome; data uses Cividis (no green/red brand collision)
+- [ ] Cards and tabs share one language (cool panel; chosen = ink fill; no colored edge stripes)
+- [ ] One color, one job (spec 14.1): gold = main button, royal blue = links and outlined buttons, plum = heatmap data, warm colors = verdicts; verdict words stay ink beside their pin
 - [ ] Light and dark both remain readable; do not invent a third palette
 - [ ] Motion is purposeful (2–3 cues max for a surface); respect `prefers-reduced-motion`
 - [ ] Layout does not stretch board chrome when the side panel grows (file labels stay tight under the files)
@@ -46,7 +46,7 @@ Read [`../game-insights-spec.md`](../game-insights-spec.md) Section 14 (design s
 ## Chess UI craft
 
 - [ ] Boards keep consistent size; pieces remain Staunty with footer attribution
-- [ ] Review / puzzle boards keep playable colors (`#ebecd0` / `#779556`); heatmap uses its own tokens
+- [ ] Review / puzzle boards keep playable colors (`#f6f1e3` / `#94a7e4`), the same in light and dark; heatmap uses its own plum steps
 - [ ] Coordinates (a–h, 1–8) stay aligned with files/ranks
 - [ ] Selected heatmap square is unmistakable on quiet and hot fills
 - [ ] Mate and CP loss read clearly in lists and tooltips
@@ -76,7 +76,7 @@ Read [`../game-insights-spec.md`](../game-insights-spec.md) Section 14 (design s
 
 | Avoid | Why |
 | --- | --- |
-| Purple-on-white or “everything green” | Spec uses paper surfaces, ink-blue brand, amber accent, blue heat ramp |
+| Purple-on-white or “everything green” | Spec 14.1 gives each color one job: royal blue, gold, plum, and the four verdict colors |
 | Card soup and badge clutter | Competes with the board and takeaways |
 | Covering body text with a tooltip in document flow | Hides the product sentence |
 | Different border recipes per feature card | Breaks the “one family” feel |
