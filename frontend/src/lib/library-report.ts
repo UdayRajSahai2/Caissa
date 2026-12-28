@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api-fetch";
+import { readReportGames, type ReportGame } from "@/lib/report-games";
 import { readReviewMoves, type ReviewMove } from "@/lib/review";
 
 export type LibraryReport = {
@@ -6,6 +7,8 @@ export type LibraryReport = {
   gamesAnalyzed: number;
   gamesScored: number;
   moves: ReviewMove[];
+  /** Scored games, newest first (WRP-01, WRP-04). */
+  games: ReportGame[];
 };
 
 const POST_GAP_MS = 12_000;
@@ -26,11 +29,17 @@ export function readLibraryReport(value: unknown): LibraryReport | null {
   ) {
     return null;
   }
+  const games = readReportGames(body.games);
+  const byId = new Map(games.map((game) => [game.id, game]));
   return {
     gamesTotal: body.games_total,
     gamesAnalyzed: body.games_analyzed,
     gamesScored: body.games_scored,
-    moves: readReviewMoves(body.blunders),
+    moves: readReviewMoves(body.blunders).map((move) => {
+      const game = byId.get(move.gameId);
+      return game ? { ...move, opponent: game.opponent, playedAt: game.playedAt } : move;
+    }),
+    games,
   };
 }
 
@@ -67,7 +76,8 @@ export function sameLibraryReport(previous: LibraryReport | null, next: LibraryR
     previous.gamesTotal !== next.gamesTotal ||
     previous.gamesAnalyzed !== next.gamesAnalyzed ||
     previous.gamesScored !== next.gamesScored ||
-    previous.moves.length !== next.moves.length
+    previous.moves.length !== next.moves.length ||
+    previous.games.length !== next.games.length
   ) {
     return false;
   }
@@ -85,6 +95,7 @@ export function sameLibraryReport(previous: LibraryReport | null, next: LibraryR
       move.bestUci === other.bestUci &&
       move.bestSan === other.bestSan &&
       move.replyUci === other.replyUci &&
+      move.singleBest === other.singleBest &&
       move.fen === other.fen &&
       move.underTimePressure === other.underTimePressure
     );
@@ -102,7 +113,8 @@ export function pollDelay(tick: number): number {
   return POLL_DELAYS_MS[Math.min(tick, POLL_DELAYS_MS.length - 1)] ?? 4_000;
 }
 
-const CACHE_PREFIX = "caissa:report:";
+// The number changes with the stored shape, so an older report is ignored, not misread.
+const CACHE_PREFIX = "caissa:report:2:";
 const remembered = new Map<string, LibraryReport>();
 
 /**
@@ -160,13 +172,22 @@ function storedReport(value: unknown): LibraryReport | null {
     typeof body.gamesTotal !== "number" ||
     typeof body.gamesAnalyzed !== "number" ||
     typeof body.gamesScored !== "number" ||
-    !Array.isArray(body.moves)
+    !Array.isArray(body.moves) ||
+    !Array.isArray(body.games)
   ) {
     return null;
   }
   const moves = body.moves.filter(
     (move: unknown): move is ReviewMove =>
-      typeof move === "object" && move !== null && typeof (move as ReviewMove).gameId === "string" && typeof (move as ReviewMove).ply === "number",
+      typeof move === "object" &&
+      move !== null &&
+      typeof (move as ReviewMove).gameId === "string" &&
+      typeof (move as ReviewMove).ply === "number" &&
+      Array.isArray((move as ReviewMove).bestLine),
   );
-  return { gamesTotal: body.gamesTotal, gamesAnalyzed: body.gamesAnalyzed, gamesScored: body.gamesScored, moves };
+  const games = body.games.filter(
+    (game: unknown): game is ReportGame =>
+      typeof game === "object" && game !== null && typeof (game as ReportGame).id === "string",
+  );
+  return { gamesTotal: body.gamesTotal, gamesAnalyzed: body.gamesAnalyzed, gamesScored: body.gamesScored, moves, games };
 }

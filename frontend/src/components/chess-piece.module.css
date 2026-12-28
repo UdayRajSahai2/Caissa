@@ -6,3 +6,12 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* Set only by the high-contrast board. */
+.white {
+  filter: var(--piece-white, none);
+}
+
+.black {
+  filter: var(--piece-black, none);
+}

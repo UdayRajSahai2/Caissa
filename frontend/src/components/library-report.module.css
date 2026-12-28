@@ -22,9 +22,9 @@
   display: grid;
   align-content: start;
   gap: var(--space-12);
-  border: 1px solid var(--feature-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-8);
-  background: var(--feature-face);
+  background: var(--surface);
   color: var(--text);
   text-align: left;
   font: inherit;
@@ -40,8 +40,34 @@
   font-size: var(--text-lg);
 }
 
+.action h3 svg {
+  flex: none;
+}
+
 .body {
   color: var(--text);
+}
+
+@media (max-width: 639px) {
+  /* On a phone the four views are a compact switch, so the results stay near the top. */
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+
+  .action {
+    align-content: center;
+    padding: var(--space-12);
+  }
+
+  .action h3 {
+    font-size: var(--text-md);
+  }
+
+  .body,
+  .viewing {
+    display: none;
+  }
 }
 
 .action:hover {
@@ -49,24 +75,26 @@
 }
 
 .action:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .action[aria-selected="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--primary);
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .action[aria-selected="true"] h3,
 .action[aria-selected="true"] .body,
 .viewing {
-  color: var(--on-primary);
+  color: var(--bg);
 }
 
-.action[aria-selected="true"] h3 {
-  padding-right: calc(var(--space-64) + var(--space-16));
+@media (min-width: 640px) {
+  .action[aria-selected="true"] h3 {
+    padding-right: calc(var(--space-64) + var(--space-16));
+  }
 }
 
 .viewing {

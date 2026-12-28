@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, Eye, Lightbulb, MapPin, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Ban, CheckCircle2, Eye, Lightbulb, MapPin, XCircle } from "lucide-react";
+import { BoardTools } from "@/components/board-tools";
 import { Button } from "@/components/button";
+import { EngineLine } from "@/components/engine-line";
+import { MoveInput } from "@/components/move-input";
 import { ReviewBoard } from "@/components/review-board";
 import { playBoardSound } from "@/lib/board-sound";
-import { moveSoundKind, ownsSquare, readPieces, type BoardOrientation } from "@/lib/chess-board";
+import { applyUci, moveSoundKind, ownsSquare, readPieces, type BoardOrientation } from "@/lib/chess-board";
+import { gameName } from "@/lib/game-name";
 import type { HeatPiece } from "@/lib/heat-board";
+import { legalMoves } from "@/lib/legal-moves";
 import { sideName } from "@/lib/lesson-copy";
-import { arrowCaption, arrowEnds, betterMoveLabel, isBestAttempt, type ReviewMove } from "@/lib/review";
+import { arrowCaption, arrowEnds, betterMoveLabel, isBestAttempt, type LineMove, type ReviewMove } from "@/lib/review";
 import { fill, pieceName } from "@/lib/weakness-copy";
 import { messages } from "@/messages/en";
 import styles from "./puzzle-attempt.module.css";
@@ -49,10 +54,17 @@ export function PuzzleAttempt({
   const [missed, setMissed] = useState(false);
   const [hint, setHint] = useState<HintLevel>(0);
   const [spoken, setSpoken] = useState("");
+  const [illegal, setIllegal] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  /** After the answer: which move of the engine's line is on the board, from 1. */
+  const [lineStep, setLineStep] = useState(1);
   const reported = useRef(false);
   const snapTimer = useRef(0);
   const best = arrowEnds(move.bestUci);
   const bestLabel = betterMoveLabel(move);
+  const legal = useMemo(() => legalMoves(move.fen), [move.fen]);
+  const targets = new Map(legal.filter((item) => item.from === selected).map((item) => [item.to, item]));
+  const line = move.bestLine.length > 0 ? move.bestLine : [{ uci: move.bestUci, san: bestLabel }];
   const mover = best ? readPieces(move.fen).find((piece) => piece.square === best.from) : undefined;
   const moverName = mover ? pieceName(mover.code.toLowerCase() as HeatPiece) : "";
 
@@ -69,8 +81,15 @@ export function PuzzleAttempt({
     if (status !== "playing") {
       return;
     }
+    if (!legal.some((item) => item.from === from && item.to === to)) {
+      // Not a chess move, so not an answer either: say so and leave the puzzle as it was.
+      setSelected(null);
+      setIllegal(true);
+      return;
+    }
     window.clearTimeout(snapTimer.current);
     setSelected(null);
+    setIllegal(false);
     if (isBestAttempt(from, to, move.bestUci)) {
       playBoardSound(moveSoundKind(move.fen, move.bestUci, move.bestSan));
       playBoardSound("correct", CHIME_DELAY_S);
@@ -98,8 +117,14 @@ export function PuzzleAttempt({
       return;
     }
     if (ownsSquare(move.fen, square) && square !== selected) {
+      const squares = [...new Set(legal.filter((item) => item.from === square).map((item) => item.to))];
       setSelected(square);
-      setSpoken(fill(messages.puzzleSelected, { square }));
+      setIllegal(false);
+      setSpoken(
+        squares.length > 0
+          ? fill(messages.puzzleSelected, { square, squares: squares.join(", ") })
+          : fill(messages.puzzleSelectedStuck, { square }),
+      );
       return;
     }
     if (!selected || square === selected) {
@@ -109,10 +134,19 @@ export function PuzzleAttempt({
     attempt(selected, square);
   }
 
+  function showLine(step: number) {
+    const played = line[step - 1];
+    if (played) {
+      playBoardSound(moveSoundKind(lineFen(move.fen, line, step), played.uci, played.san));
+      setLineStep(step);
+    }
+  }
+
   function nextHint() {
     window.clearTimeout(snapTimer.current);
     setTravel(null);
     setWrongSquare(null);
+    setIllegal(false);
     // A hint means the puzzle no longer counts as solved on the first try (as on Chess.com).
     setMissed(true);
     setHint((level) => (level === 0 ? 1 : 2));
@@ -130,6 +164,7 @@ export function PuzzleAttempt({
   }
 
   const done = status !== "playing";
+  const view = flipped ? (orientation === "white" ? "black" : "white") : orientation;
   const hintSquares = !done && best ? (hint === 2 ? [best.from, best.to] : hint === 1 ? [best.from] : []) : [];
 
   return (
@@ -137,23 +172,26 @@ export function PuzzleAttempt({
       <div className={styles.layout}>
         <div className={styles.board}>
           <ReviewBoard
-            fen={move.fen}
-            orientation={orientation}
+            fen={done ? lineFen(move.fen, line, lineStep) : move.fen}
+            orientation={view}
             label={fill(messages.puzzleToMove, { side: sideName(move.fen) })}
-            travelUci={travel ?? undefined}
+            travelUci={(done ? line[lineStep - 1]?.uci : travel) ?? undefined}
             selectedSquare={selected}
             wrongSquare={wrongSquare}
             hintSquares={hintSquares}
+            targets={targets}
             onSquare={choose}
+            onCancel={() => setSelected(null)}
             canDrag={(square) => !done && ownsSquare(move.fen, square)}
             onDrop={attempt}
-            arrows={done ? [{ uci: move.bestUci, tone: "best" }] : []}
+            arrows={done && lineStep === 1 ? [{ uci: move.bestUci, tone: "best" }] : []}
           />
+          <BoardTools flipped={flipped} onFlip={() => setFlipped((value) => !value)} />
         </div>
         <div className={styles.side}>
           <p className={styles.prompt}>{fill(messages.puzzleToMove, { side: sideName(move.fen) })}</p>
           <p className={styles.context}>
-            {fill(messages.puzzleGameContext, { game: move.gameId, move: Math.ceil(move.ply / 2), san: move.san })}
+            {fill(messages.puzzleGameContext, { game: gameName(move), move: Math.ceil(move.ply / 2), san: move.san })}
           </p>
           <p className="visually-hidden" aria-live="polite">
             {spoken}
@@ -179,7 +217,13 @@ export function PuzzleAttempt({
                   : fill(messages.puzzleHintTarget, { piece: moverName, from: best.from, to: best.to })}
               </p>
             ) : null}
-            {status === "playing" && missed && hint === 0 ? (
+            {status === "playing" && illegal ? (
+              <p className={styles.hinted}>
+                <Ban size={20} strokeWidth={1.75} aria-hidden="true" />
+                {messages.puzzleIllegal}
+              </p>
+            ) : null}
+            {status === "playing" && missed && hint === 0 && !illegal ? (
               <p className={styles.wrong}>
                 <XCircle size={20} strokeWidth={1.75} aria-hidden="true" />
                 {messages.puzzleNotQuite}
@@ -189,6 +233,7 @@ export function PuzzleAttempt({
           {done && move.replySan ? (
             <p className={styles.context}>{fill(messages.puzzlePunished, { san: move.san, reply: move.replySan })}</p>
           ) : null}
+          {done && line.length > 1 ? <EngineLine line={line} ply={move.ply} step={lineStep} onStep={showLine} /> : null}
           {done ? <p className="visually-hidden">{arrowCaption(move.playedUci, move.bestUci)}</p> : null}
           {!done ? (
             <div className={styles.actions}>
@@ -208,10 +253,16 @@ export function PuzzleAttempt({
               </Button>
             </div>
           ) : null}
+          {!done ? <MoveInput fen={move.fen} onMove={attempt} /> : null}
           {children}
           <p className={styles.help}>{messages.puzzleKeyboard}</p>
         </div>
       </div>
     </article>
   );
+}
+
+/** The position before a move of the line, counted from 1. */
+function lineFen(fen: string, line: readonly LineMove[], step: number): string {
+  return line.slice(0, step - 1).reduce((position, played) => applyUci(position, played.uci), fen);
 }

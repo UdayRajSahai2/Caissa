@@ -1,4 +1,5 @@
 import logging
+from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -22,6 +23,8 @@ from app.api.schemas import (
     LibraryBlunderResponse,
     LibraryReportResponse,
     LibraryScoreAccepted,
+    LineMoveResponse,
+    ReportGameResponse,
     ReviewMoveResponse,
     ScoreAccepted,
 )
@@ -126,6 +129,7 @@ def read_library_report(
         games_analyzed=report.games_analyzed,
         games_scored=report.games_scored,
         blunders=[_library_blunder(game_id, note) for game_id, note in report.blunders],
+        games=[ReportGameResponse(**asdict(game)) for game in report.games],
     )
 
 
@@ -256,8 +260,11 @@ def _key(game_id: str) -> str:
 
 
 def _library_blunder(game_id: str, note: BlunderNote) -> LibraryBlunderResponse:
-    return LibraryBlunderResponse(
-        game_id=game_id,
+    return LibraryBlunderResponse(game_id=game_id, **_blunder(note).model_dump())
+
+
+def _blunder(note: BlunderNote) -> BlunderResponse:
+    return BlunderResponse(
         san=note.san,
         ply=note.ply,
         phase=note.phase,
@@ -270,6 +277,8 @@ def _library_blunder(game_id: str, note: BlunderNote) -> LibraryBlunderResponse:
         best_san=note.best_san,
         reply_uci=note.reply_uci,
         reply_san=note.reply_san,
+        best_line=[LineMoveResponse(uci=uci, san=san) for uci, san in note.best_line],
+        single_best=note.single_best,
     )
 
 
@@ -290,23 +299,7 @@ def _detail_response(detail: GameDetail) -> GameDetailResponse:
     card = _card_response(detail.card)
     return GameDetailResponse(
         **card.model_dump(),
-        blunders=[
-            BlunderResponse(
-                san=note.san,
-                ply=note.ply,
-                phase=note.phase,
-                severity_cp=note.severity_cp,
-                square=note.square,
-                under_time_pressure=note.under_time_pressure,
-                fen=note.fen,
-                played_uci=note.played_uci,
-                best_uci=note.best_uci,
-                best_san=note.best_san,
-                reply_uci=note.reply_uci,
-                reply_san=note.reply_san,
-            )
-            for note in detail.blunders
-        ],
+        blunders=[_blunder(note) for note in detail.blunders],
         moves=[
             ReviewMoveResponse(
                 ply=move.ply,

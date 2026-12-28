@@ -76,9 +76,7 @@ def _response(progress: Progress, before: Progress | None = None) -> ProgressRes
         lessons_done=list(progress.lessons_done),
         reviewed=progress.reviewed,
         puzzles=[
-            PuzzleStateResponse(
-                ref=item.ref, state=item.state, due_on=item.due_on.isoformat() if item.due_on else None
-            )
+            PuzzleStateResponse(ref=item.ref, state=item.state, due_on=item.due_on.isoformat() if item.due_on else None)
             for item in progress.puzzles
         ],
         xp_gained=max(0, gained),

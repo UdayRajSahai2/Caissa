@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <article className="shell prose page-pad">
       <h1>{messages.privacyTitle}</h1>
-      <p>Last updated 7 November 2026.</p>
+      <p>Last updated 28 December 2026.</p>
 
       <h2>Signing in</h2>
       <p>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
 
       <h2>On this device</h2>
       <p>
-        Your color theme and sound setting are saved in local storage on this device only. The last report you opened
+        Your color theme, sound setting, and high-contrast board choice are saved in local storage on this device only. The last report you opened
         is kept in this browser tab so it shows at once when you come back. In the installed app, pages and reports you
         opened are kept for offline use. Signing out deletes both.
       </p>

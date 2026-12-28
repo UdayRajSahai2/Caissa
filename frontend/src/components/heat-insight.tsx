@@ -1,7 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { VerdictPin } from "@/components/verdict-pin";
 import {
   averageCp,
   HEAT_TOP_SQUARES,
@@ -10,6 +11,9 @@ import {
   type HeatModel,
   type SquareHeat,
 } from "@/lib/heat-board";
+import { fill } from "@/lib/fill";
+import { gameName } from "@/lib/game-name";
+import { gamesPath } from "@/lib/player";
 import { messages } from "@/messages/en";
 import styles from "./heat-insight.module.css";
 
@@ -20,6 +24,7 @@ const PHASE_LABEL = {
 } as const;
 
 export function HeatInsight({
+  username,
   model,
   metric,
   color,
@@ -30,6 +35,7 @@ export function HeatInsight({
   onSelect,
   onPieces,
 }: {
+  username: string;
   model: HeatModel;
   metric: HeatMetric;
   color: HeatColor;
@@ -123,13 +129,17 @@ export function HeatInsight({
                 <li key={`${move.gameId}:${move.ply}`}>
                   <span className={styles.gameLine}>
                     <span className={styles.badge}>
-                      <TriangleAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <VerdictPin verdict="blunder" />
                       {messages.heatBlunderBadge}
                     </span>
-                    <span>
+                    <Link
+                      className={styles.gameLink}
+                      href={gamesPath(username, move)}
+                      aria-label={fill(messages.gameOpenReview, { move: move.label, game: gameName(move) })}
+                    >
                       {move.label}
-                      {move.gameId ? ` · Game ${move.gameId}` : ""}
-                    </span>
+                      <span>{gameName(move)}</span>
+                    </Link>
                   </span>
                   <span className={styles.meta}>
                     {move.mate ? messages.reviewMate : `${move.severityCp} ${messages.heatCpShort}`}
@@ -147,5 +157,5 @@ export function HeatInsight({
 function hotLabel(cell: SquareHeat): string {
   const average = averageCp(cell);
   const loss = average === null ? messages.reviewMate : `${messages.heatAvg} ${average} ${messages.heatCpShort}`;
-  return `${cell.count} ${messages.heatBlunders} · ${loss}`;
+  return `${fill(messages.heatBlunders, { count: cell.count })} · ${loss}`;
 }

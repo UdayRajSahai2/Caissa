@@ -5,8 +5,6 @@ export type ImageTheme = {
   bg: string;
   text: string;
   text2: string;
-  accent: string;
-  primary: string;
   header: string;
   onHeader: string;
   display: string;
@@ -16,7 +14,6 @@ export type ImageTheme = {
 const WIDTH = 1200;
 const PAD = 64;
 const SCALE = 2;
-const RULE = 6;
 
 const STYLE: Record<ExportLine["kind"], { font: (theme: ImageTheme) => string; size: number; before: number }> = {
   title: { font: (theme) => `700 44px ${theme.display}`, size: 44, before: 0 },
@@ -35,10 +32,8 @@ export function readImageTheme(element: Element): ImageTheme {
     bg: token("--bg"),
     text: token("--text"),
     text2: token("--text-2"),
-    accent: token("--accent"),
-    primary: token("--primary"),
-    header: token("--header-bg"),
-    onHeader: token("--on-header"),
+    header: token("--deep"),
+    onHeader: token("--on-deep"),
     display: token("--font-display"),
     body: token("--font-body"),
   };
@@ -78,7 +73,7 @@ function paint(context: CanvasRenderingContext2D, lines: readonly ExportLine[], 
   const header = lines.filter((line) => line.kind === "title" || line.kind === "subtitle");
   const rest = lines.filter((line) => line.kind !== "title" && line.kind !== "subtitle");
   const bandHeight = PAD + measure(context, header, theme) + PAD;
-  const total = bandHeight + RULE + PAD + measure(context, rest, theme) + PAD;
+  const total = bandHeight + PAD + measure(context, rest, theme) + PAD;
   if (!draw) {
     return total;
   }
@@ -86,10 +81,8 @@ function paint(context: CanvasRenderingContext2D, lines: readonly ExportLine[], 
   context.fillRect(0, 0, WIDTH, total);
   context.fillStyle = theme.header;
   context.fillRect(0, 0, WIDTH, bandHeight);
-  context.fillStyle = theme.accent;
-  context.fillRect(0, bandHeight, WIDTH, RULE);
   write(context, header, theme, PAD, () => theme.onHeader);
-  write(context, rest, theme, bandHeight + RULE + PAD, (kind) => colorFor(kind, theme));
+  write(context, rest, theme, bandHeight + PAD, (kind) => colorFor(kind, theme));
   return total;
 }
 
@@ -125,16 +118,7 @@ function write(
 }
 
 function colorFor(kind: ExportLine["kind"], theme: ImageTheme): string {
-  if (kind === "section") {
-    return theme.accent;
-  }
-  if (kind === "figure") {
-    return theme.primary;
-  }
-  if (kind === "meta") {
-    return theme.text2;
-  }
-  return theme.text;
+  return kind === "meta" ? theme.text2 : theme.text;
 }
 
 function lineHeight(size: number): number {

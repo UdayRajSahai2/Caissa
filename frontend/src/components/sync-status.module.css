@@ -5,7 +5,7 @@
   gap: var(--space-16);
   max-width: 48rem;
   padding: var(--space-16) var(--space-24);
-  border: 1px solid var(--feature-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-16);
   background: var(--surface);
 }
@@ -20,11 +20,9 @@
 .notice {
   max-width: 48rem;
   padding: var(--space-12) var(--space-16);
-  border: 2px solid var(--info);
-  border-radius: var(--radius-pill);
-  background: var(--info-tint);
-  color: var(--info);
-  font-weight: 500;
+  border-radius: var(--radius-12);
+  background: var(--surface-2);
+  font-weight: 600;
 }
 
 .notice svg,
@@ -66,7 +64,7 @@
   gap: var(--space-12);
   max-width: 48rem;
   padding: var(--space-16) var(--space-24);
-  border: 2px solid var(--primary);
+  border: 2px solid var(--text);
   border-radius: var(--radius-16);
   background: var(--surface);
 }

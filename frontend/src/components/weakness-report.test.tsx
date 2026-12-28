@@ -20,6 +20,10 @@ function move(overrides: Partial<ReviewMove>): ReviewMove {
     bestSan: "d4",
     replyUci: "",
     replySan: "",
+    bestLine: [],
+    singleBest: true,
+    opponent: "",
+    playedAt: null,
     gameId: "7",
     ...overrides,
   };
@@ -102,7 +106,7 @@ describe("WeaknessReport", () => {
 
   it("says plainly when there are no blunders yet", () => {
     render(<WeaknessReport username="hikaru" moves={[]} gamesScored={0} />);
-    expect(screen.getByText("No blunders are saved yet.")).toBeInTheDocument();
+    expect(screen.getByText("No blunders found in the games scored so far.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

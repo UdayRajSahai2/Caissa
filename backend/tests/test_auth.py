@@ -58,7 +58,12 @@ def _app(limit: int = 20, token: str = TEST_TOKEN) -> TestClient:
 def test_health_is_public_but_everything_else_needs_the_server_secret() -> None:
     client = _app()
     assert client.get("/health").status_code == 200
-    for path in ("/library/hikaru", "/library/hikaru/report", "/me/players", "/jobs/00000000-0000-0000-0000-000000000000"):
+    for path in (
+        "/library/hikaru",
+        "/library/hikaru/report",
+        "/me/players",
+        "/jobs/00000000-0000-0000-0000-000000000000",
+    ):
         response = client.get(path)
         assert response.status_code == 401, path
         assert response.json()["detail"] == "Sign in to use Caissa."

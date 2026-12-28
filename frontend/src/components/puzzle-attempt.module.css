@@ -82,16 +82,10 @@
   color: var(--error);
 }
 
-.revealed {
-  color: var(--primary);
-}
-
 .hinted {
   padding: var(--space-8) var(--space-12);
-  border-left: var(--space-4) solid var(--accent);
-  border-radius: var(--radius-4);
+  border-radius: var(--radius-12);
   background: var(--surface-2);
-  color: var(--text);
 }
 
 .actions {

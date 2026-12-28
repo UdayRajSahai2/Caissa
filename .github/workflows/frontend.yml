@@ -4,12 +4,33 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run test
+      # High findings are transitive in next (postcss) and eslint-config-next (braces).
+      # npm audit fix --force would downgrade ESLint or jump a Next major.
+      - run: npm audit --audit-level=critical
+
   a11y:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +41,28 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:a11y
-      # High findings are transitive in next (postcss) and eslint-config-next (braces).
-      # npm audit fix --force would downgrade ESLint or jump a Next major.
-      - run: npm audit --audit-level=critical
+
+  # A11-16: the production build, scored by Lighthouse. Lighthouse runs only here; it is not a project dependency.
+  lighthouse:
+    runs-on: ubuntu-latest
+    env:
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ci-only-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run start &
+      - run: curl --fail --silent --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/
+      - name: Accessibility score of at least 95
+        run: |
+          for path in / /learn /learn/forks /accessibility /signin; do
+            npx --yes lighthouse@13.9.1 "http://localhost:3000$path" --quiet --only-categories=accessibility \
+              --chrome-flags="--headless=new" --output=json --output-path=report.json
+            node -e 'const s = Math.round(require("./report.json").categories.accessibility.score * 100); console.log(process.argv[1], s); process.exit(s >= 95 ? 0 : 1)' "$path"
+          done

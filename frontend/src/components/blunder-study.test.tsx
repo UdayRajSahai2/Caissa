@@ -18,6 +18,7 @@ const blunders = [
     played_uci: "e2e4",
     best_uci: "g1f3",
     best_san: "Nf3",
+    single_best: true,
   },
   {
     san: "Qh5",
@@ -30,6 +31,7 @@ const blunders = [
     played_uci: "d1h5",
     best_uci: "g1f3",
     best_san: "Nf3",
+    single_best: true,
   },
 ];
 

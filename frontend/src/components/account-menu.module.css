@@ -2,16 +2,16 @@
   position: relative;
 }
 
-/* Gold disc on the header: 6.8:1 (light header) and 12.5:1 (dark header) against its surroundings. */
+/* Ink disc on the header field. */
 .avatar {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 2px solid var(--header-current);
+  border: 2px solid var(--text);
   border-radius: var(--radius-pill);
-  background: var(--header-current);
-  color: var(--on-header-current);
+  background: var(--text);
+  color: var(--bg);
   font: inherit;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -19,11 +19,11 @@
 }
 
 .avatar:hover {
-  box-shadow: 0 0 0 3px var(--header-bg), 0 0 0 5px color-mix(in srgb, var(--header-current) 60%, transparent);
+  box-shadow: 0 0 0 3px var(--field), 0 0 0 5px color-mix(in srgb, var(--text) 60%, transparent);
 }
 
 .avatar[aria-expanded="true"] {
-  box-shadow: 0 0 0 3px var(--header-bg), 0 0 0 5px var(--header-current);
+  box-shadow: 0 0 0 3px var(--field), 0 0 0 5px var(--text);
 }
 
 .avatar:focus-visible {
@@ -40,13 +40,11 @@
   gap: var(--space-4);
   min-width: 16rem;
   padding: var(--space-12);
-  border: 1px solid var(--feature-border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-8);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--feature-shadow);
-  /* The header turns --focus gold for its own dark bar; on this light panel that would be faint. */
-  --focus: var(--primary);
 }
 
 .panel[hidden] {

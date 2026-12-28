@@ -4,9 +4,16 @@
   grid-template-rows: repeat(8, minmax(0, 1fr));
   width: 100%;
   aspect-ratio: 1;
-  border: var(--space-4) solid var(--on-board-heading);
-  border-radius: var(--radius-4);
+  border: 1px solid var(--board-edge);
+  border-radius: var(--radius-8);
   overflow: hidden;
+}
+
+:global(:root[data-board="contrast"]) .board {
+  --board-light: var(--contrast-light);
+  --board-dark: var(--contrast-dark);
+  --piece-white: var(--piece-outline-dark);
+  --piece-black: var(--piece-outline-light);
 }
 
 .light,

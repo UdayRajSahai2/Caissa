@@ -65,9 +65,7 @@ def test_analyze_enqueues_a_job_and_hides_game_text() -> None:
 
 def test_fresh_cache_does_not_enqueue() -> None:
     client, queue, cache = _client()
-    cache.store(
-        CachedReport(username="hikaru", job_id="job-1", generated_at="2026-01-01T00:00:00+00:00", game_count=4)
-    )
+    cache.store(CachedReport(username="hikaru", job_id="job-1", generated_at="2026-01-01T00:00:00+00:00", game_count=4))
     with client:
         response = client.get("/analyze/hikaru")
     assert response.status_code == 200

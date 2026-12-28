@@ -6,6 +6,7 @@ import chess.engine
 import chess.pgn
 
 from app.domain.blunder import MoveJudgement, PositionEval, judge_move
+from app.domain.puzzle import LINE_PLIES, PuzzleCheck, is_single_best
 
 
 class EngineUnavailable(RuntimeError):
@@ -16,6 +17,9 @@ class Engine:
     """Structural stand-in so tests can supply scores without a binary."""
 
     def evaluate(self, board: chess.Board) -> PositionEval:
+        raise NotImplementedError
+
+    def check_puzzle(self, board: chess.Board, best_uci: str) -> PuzzleCheck:
         raise NotImplementedError
 
     def close(self) -> None:
@@ -35,12 +39,19 @@ class StockfishEngine(Engine):
         self._depth = depth
 
     def evaluate(self, board: chess.Board) -> PositionEval:
-        info = self._engine.analyse(board, chess.engine.Limit(depth=self._depth))
-        white = info["score"].white()
-        best = _best_uci(info)
-        if white.is_mate():
-            return PositionEval(cp_white=None, mate_white=white.mate(), best_uci=best)
-        return PositionEval(cp_white=white.score(), mate_white=None, best_uci=best)
+        return _position_eval(self._engine.analyse(board, chess.engine.Limit(depth=self._depth)))
+
+    def check_puzzle(self, board: chess.Board, best_uci: str) -> PuzzleCheck:
+        """PUZ-02. Search the two best moves. If this search prefers another move, it is no puzzle."""
+        found = self._engine.analyse(board, chess.engine.Limit(depth=self._depth), multipv=2)
+        top = _position_eval(found[0])
+        if top.best_uci != best_uci:
+            return PuzzleCheck(line=(best_uci,) if best_uci else (), single_best=False)
+        second = _position_eval(found[1]) if len(found) > 1 else None
+        return PuzzleCheck(
+            line=tuple(move.uci() for move in found[0]["pv"][:LINE_PLIES]),
+            single_best=is_single_best(top, second, board.turn == chess.WHITE),
+        )
 
     def close(self) -> None:
         self._engine.quit()
@@ -56,6 +67,8 @@ class AnalyzedMove:
     is_player_move: bool
     judgement: MoveJudgement
     best_uci: str | None = None
+    # Set for the player's blunders only.
+    puzzle: PuzzleCheck | None = None
 
 
 def evaluate_game(
@@ -80,10 +93,20 @@ def evaluate_game(
         fen_before = board.fen()
         san = board.san(node.move)
         uci = node.move.uci()
+        position = board.copy(stack=False)
         board.push(node.move)
         after = engine.evaluate(board)
         clock = None if clocks is None else clocks.get(ply)
         is_player = mover_is_white if player_color == "white" else not mover_is_white
+        judgement = judge_move(
+            fen_before=fen_before,
+            uci=uci,
+            ply=ply,
+            clock_seconds=clock,
+            is_player_move=is_player,
+            before=before,
+            after=after,
+        )
         analyzed.append(
             AnalyzedMove(
                 ply=ply,
@@ -93,19 +116,20 @@ def evaluate_game(
                 clock_seconds=clock,
                 is_player_move=is_player,
                 best_uci=before.best_uci or "",
-                judgement=judge_move(
-                    fen_before=fen_before,
-                    uci=uci,
-                    ply=ply,
-                    clock_seconds=clock,
-                    is_player_move=is_player,
-                    before=before,
-                    after=after,
-                ),
+                judgement=judgement,
+                puzzle=engine.check_puzzle(position, before.best_uci or "") if judgement.is_blunder else None,
             )
         )
         before = after
     return analyzed
+
+
+def _position_eval(info: chess.engine.InfoDict) -> PositionEval:
+    white = info["score"].white()
+    best = _best_uci(info)
+    if white.is_mate():
+        return PositionEval(cp_white=None, mate_white=white.mate(), best_uci=best)
+    return PositionEval(cp_white=white.score(), mate_white=None, best_uci=best)
 
 
 def _best_uci(info: chess.engine.InfoDict) -> str | None:

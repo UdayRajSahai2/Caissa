@@ -60,6 +60,7 @@ describe("polling without flicker", () => {
       gamesTotal: 2,
       gamesAnalyzed: 2,
       gamesScored,
+      games: [],
       moves: [
         {
           san: "Nf3",
@@ -74,6 +75,10 @@ describe("polling without flicker", () => {
           bestSan: "",
           replyUci: "",
           replySan: "",
+          bestLine: [],
+          singleBest: true,
+          opponent: "",
+          playedAt: null,
           gameId: "7",
         },
       ],
@@ -93,7 +98,7 @@ describe("polling without flicker", () => {
 });
 
 describe("faster first look (FST-01, FST-02)", () => {
-  const report: LibraryReport = { gamesTotal: 40, gamesAnalyzed: 12, gamesScored: 8, moves: [] };
+  const report: LibraryReport = { gamesTotal: 40, gamesAnalyzed: 12, gamesScored: 8, games: [], moves: [] };
 
   it("checks after 1 s and 2 s, then every 4 s", () => {
     expect([0, 1, 2, 3, 10].map(pollDelay)).toEqual([1_000, 2_000, 4_000, 4_000, 4_000]);
@@ -104,17 +109,17 @@ describe("faster first look (FST-01, FST-02)", () => {
     expect(rememberedReport("Hikaru")).toBeNull();
     rememberReport("Hikaru", report);
     expect(rememberedReport("hikaru")).toEqual(report);
-    expect(JSON.parse(window.sessionStorage.getItem("caissa:report:hikaru") ?? "null")).toEqual(report);
+    expect(JSON.parse(window.sessionStorage.getItem("caissa:report:2:hikaru") ?? "null")).toEqual(report);
     forgetReports();
     expect(rememberedReport("hikaru")).toBeNull();
-    expect(window.sessionStorage.getItem("caissa:report:hikaru")).toBeNull();
+    expect(window.sessionStorage.getItem("caissa:report:2:hikaru")).toBeNull();
   });
 
   it("ignores a stored report that does not have the right shape", () => {
     forgetReports();
-    window.sessionStorage.setItem("caissa:report:magnus", JSON.stringify({ gamesTotal: "lots" }));
+    window.sessionStorage.setItem("caissa:report:2:magnus", JSON.stringify({ gamesTotal: "lots" }));
     expect(rememberedReport("magnus")).toBeNull();
-    window.sessionStorage.setItem("caissa:report:magnus", "{not json");
+    window.sessionStorage.setItem("caissa:report:2:magnus", "{not json");
     expect(rememberedReport("magnus")).toBeNull();
     forgetReports();
   });

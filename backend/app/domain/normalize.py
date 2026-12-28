@@ -6,13 +6,12 @@ from datetime import datetime, timezone
 import chess
 import chess.pgn
 
+from app.domain.opening import opening_family
 from app.domain.username import validate_username
 
 RECENT_ARCHIVE_MONTHS = 3
 GAME_CAP = 200
-DRAW_RESULTS = frozenset(
-    {"agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"}
-)
+DRAW_RESULTS = frozenset({"agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"})
 _CLOCK = re.compile(r"\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]")
 
 
@@ -37,6 +36,7 @@ class NormalizedGame:
     player_color: str
     moves: tuple[NormalizedMove, ...]
     metadata: dict
+    opening: str = ""
 
 
 def recent_archive_urls(urls: list[str], months: int = RECENT_ARCHIVE_MONTHS) -> list[str]:
@@ -101,6 +101,7 @@ def normalize_game(raw: dict, username: str) -> NormalizedGame | None:
         player_color=color,
         moves=tuple(moves),
         metadata=_metadata(raw),
+        opening=opening_family(pgn),
     )
 
 

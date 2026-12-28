@@ -1,6 +1,5 @@
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-8);
   padding: var(--space-24);
   display: grid;
@@ -8,35 +7,22 @@
 }
 
 .board {
-  background: var(--board-light);
-  color: var(--on-board);
-  border-color: var(--on-board-heading);
-  border-top: var(--space-4) solid var(--on-board-heading);
-}
-
-.board .title {
-  color: var(--on-board-heading);
-}
-
-.board .body {
-  color: var(--on-board);
+  background: var(--surface);
 }
 
 .walnut {
-  border-top: var(--space-4) solid var(--accent);
+  background: var(--surface-2);
 }
 
 .info {
-  border-top: var(--space-4) solid var(--info);
+  background: var(--surface);
 }
 
 .title {
   font-size: var(--text-lg);
-  color: var(--primary);
 }
 
 .body {
   display: grid;
   gap: var(--space-12);
-  color: var(--text);
 }

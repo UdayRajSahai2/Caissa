@@ -6,6 +6,7 @@ import { PuzzleAttempt } from "@/components/puzzle-attempt";
 import { PuzzleTrainer } from "@/components/puzzle-trainer";
 import { SoundToggle } from "@/components/sound-toggle";
 import type { ReviewMove } from "@/lib/review";
+import { messages } from "@/messages/en";
 
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: null }) }));
 
@@ -25,6 +26,10 @@ function move(overrides: Partial<ReviewMove>): ReviewMove {
     bestSan: "Nf3",
     replyUci: "g7g6",
     replySan: "g6",
+    bestLine: [],
+    singleBest: true,
+    opponent: "",
+    playedAt: null,
     gameId: "7",
     ...overrides,
   };
@@ -54,7 +59,7 @@ describe("PuzzleAttempt", () => {
     expect(square("a2")).toHaveAccessibleName("a2, white pawn");
 
     await user.click(square("a2"));
-    expect(screen.getByText("a2 selected. Now choose the square to move to.")).toBeInTheDocument();
+    expect(screen.getByText("a2 selected. It can move to a3, a4.")).toBeInTheDocument();
     await user.click(square("a3"));
     expect(screen.getByRole("status")).toHaveTextContent("Not quite. Try again, or ask for a hint.");
     act(() => {
@@ -94,6 +99,74 @@ describe("PuzzleAttempt", () => {
     await user.click(square("f3"));
     expect(screen.getByRole("status")).toHaveTextContent("Correct. Nf3 is the best move.");
     expect(onResult).toHaveBeenCalledWith("missed");
+  });
+
+  it("marks the legal squares, and Escape lets go of the piece (A11-08)", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<PuzzleAttempt move={move({})} orientation="white" />);
+    await user.click(square("g1"));
+    expect(square("f3")).toHaveAccessibleName("f3, can move here");
+    expect(square("e4")).toHaveAccessibleName("e4");
+    await user.keyboard("{Escape}");
+    expect(square("f3")).toHaveAccessibleName("f3");
+    expect(square("g1")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("does not count an illegal move as a miss (PUZ-02)", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onResult = vi.fn();
+    render(<PuzzleAttempt move={move({})} orientation="white" onResult={onResult} />);
+    await user.click(square("g1"));
+    await user.click(square("e4"));
+    expect(screen.getByRole("status")).toHaveTextContent(messages.puzzleIllegal);
+    await user.click(square("g1"));
+    await user.click(square("f3"));
+    expect(onResult).toHaveBeenCalledWith("solved");
+  });
+
+  it("takes a typed move and explains one it cannot read (A11-06)", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onResult = vi.fn();
+    render(<PuzzleAttempt move={move({})} orientation="white" onResult={onResult} />);
+    await user.click(screen.getByText(messages.moveInputSummary));
+    const field = screen.getByLabelText(messages.moveInputLabel);
+    await user.type(field, "Ke4{Enter}");
+    expect(screen.getByText(messages.moveInputIllegal)).toBeInTheDocument();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    await user.clear(field);
+    await user.type(field, "Nf3{Enter}");
+    expect(onResult).toHaveBeenCalledWith("solved");
+  });
+
+  it("steps through the engine line after the answer (PUZ-05)", async () => {
+    const user = userEvent.setup({ delay: null });
+    const bestLine = [
+      { uci: "g1f3", san: "Nf3" },
+      { uci: "g8f6", san: "Nf6" },
+    ];
+    render(<PuzzleAttempt move={move({ bestLine })} orientation="white" />);
+    await user.click(screen.getByRole("button", { name: "Show solution" }));
+    const reply = screen.getByRole("button", { name: "11... Nf6" });
+    expect(reply).not.toHaveAttribute("aria-current");
+    await user.click(reply);
+    expect(reply).toHaveAttribute("aria-current", "step");
+    expect(square("f3")).toHaveAccessibleName("f3, white knight");
+  });
+
+  it("turns the board and remembers high contrast on this device", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<PuzzleAttempt move={move({})} orientation="white" />);
+    const first = () => within(board()).getAllByRole("button")[0];
+    expect(first()).toHaveAccessibleName(/^a8/);
+    await user.click(screen.getByRole("button", { name: messages.boardFlip }));
+    expect(first()).toHaveAccessibleName(/^h1/);
+    const contrast = screen.getByRole("button", { name: messages.boardContrast });
+    await user.click(contrast);
+    expect(contrast).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement).toHaveAttribute("data-board", "contrast");
+    expect(window.localStorage.getItem("caissa-board")).toBe("contrast");
+    await user.click(contrast);
+    expect(document.documentElement).not.toHaveAttribute("data-board");
   });
 
   it("shows the solution on request and counts it as missed", async () => {
@@ -148,7 +221,7 @@ describe("PuzzleTrainer", () => {
     expect(screen.getByRole("heading", { name: "Puzzle 1 of 1" })).toBeInTheDocument();
 
     await user.click(within(filters).getByRole("button", { name: "Endgame 0" }));
-    expect(screen.getByText("No puzzles from this phase yet. Choose another set.")).toBeInTheDocument();
+    expect(screen.getByText(messages.puzzleNoneInFocus)).toBeInTheDocument();
   });
 });
 

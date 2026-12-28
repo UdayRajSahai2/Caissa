@@ -41,6 +41,18 @@ describe("GameReview", () => {
     expect(screen.getByText("Move 3 of 3")).toBeInTheDocument();
   });
 
+  it("pins the verdict on the board and in the list, and gives a good move no pin", async () => {
+    const user = userEvent.setup({ delay: null });
+    const { container } = render(<GameReview gameId="7" moves={MOVES} orientation="white" opponent="magnus" />);
+    const good = screen.getByText(messages.gameReviewCounts).parentElement!.querySelectorAll("li")[1]!;
+    expect(good).toHaveTextContent("Good0");
+    expect(good.querySelector("svg")).toBeNull();
+    const before = container.querySelectorAll("svg text").length;
+    await user.click(screen.getByRole("button", { name: "2. Qh5, blunder, 30 seconds" }));
+    // One more ?? beside the move and one on its square.
+    expect(container.querySelectorAll("svg text").length).toBe(before + 2);
+  });
+
   it("lists key moments as buttons and names the longest think", async () => {
     const user = userEvent.setup({ delay: null });
     render(<GameReview gameId="7" moves={MOVES} orientation="white" opponent="magnus" />);

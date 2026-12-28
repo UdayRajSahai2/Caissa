@@ -2,7 +2,7 @@
 any signed-in user can analyze any public Chess.com player, and many users can save the same one."""
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from typing import Protocol
 
 from sqlalchemy import delete, select
@@ -31,9 +31,7 @@ class SqlSavedPlayerStore:
 
     def save(self, user_key: str, username: str) -> None:
         if self._session.get(SavedPlayer, (user_key, username.casefold())) is None:
-            self._session.add(
-                SavedPlayer(user_key=user_key, username=username.casefold(), saved_at=datetime.now(UTC))
-            )
+            self._session.add(SavedPlayer(user_key=user_key, username=username.casefold(), saved_at=datetime.now(UTC)))
             self._session.commit()
 
     def remove(self, user_key: str, username: str) -> None:

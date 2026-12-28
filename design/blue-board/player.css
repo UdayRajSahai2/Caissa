@@ -1,0 +1,22 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · job: try · idea: "The board is calm blue so the move that lost the game is the loudest thing on it" · vibe: "a bright, clear chess lesson"
+ * paper: oklch(98% 0.006 240) · accent: oklch(47% 0.19 262) · display: Lexend · body: Atkinson Hyperlegible Next · nav: mark, destinations, theme and sign in · footer: the name large over credits · imagery: the product · signature: the heat board
+ * axes: light/geometric-sans/cool · posture: full palette · contrast: pass · modes: light+dark · data: sample · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: R, six findings became one lead finding beside the board */
+@import url("./tokens.css");
+@import url("./base.css");
+@import url("./ui.css");
+h1 { font-size: var(--text-3xl); } h2 { font-size: var(--text-2xl); }
+.nav { border-bottom: 1px solid var(--color-rule); }
+.page { padding-block: var(--space-xl) var(--space-3xl); display: grid; gap: var(--space-2xl); }
+.page__head { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-xl); align-items: end; justify-content: space-between; } .page__head p { color: var(--color-ink-2); margin-top: var(--space-xs); }
+.main { display: grid; grid-template-columns: minmax(0, 580px) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+.stack { display: grid; gap: var(--space-lg); align-content: start; }
+.bar { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.focus { display: grid; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-field-plum); }
+.focus .focus__sq { font: 800 var(--text-display-s)/1 var(--font-display); letter-spacing: -0.04em; } .focus p { font-size: var(--text-lg); }
+.cost { margin: 0; padding: 0; list-style: none; } .cost li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; padding-block: var(--space-md); border-top: 1px solid var(--color-rule); }
+.cost b { font-size: var(--text-lg); } .cost span span { display: block; color: var(--color-ink-2); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2xl); }
+@media (max-width: 60rem) { .main, .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .tbl th, .tbl td { padding-right: var(--space-xs); } .cost li { grid-template-columns: auto minmax(0, 1fr); } .cost .btn { grid-column: 2; justify-self: start; } }
+.lead { font-size: var(--text-lead); max-width: 36ch; color: var(--color-ink-2); }

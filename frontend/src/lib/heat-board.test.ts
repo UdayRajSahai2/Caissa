@@ -9,7 +9,6 @@ import {
   heatStep,
   heatStepIndex,
   HEAT_CP_CAP,
-  HEAT_FRAME,
   HEAT_GHOST,
   HEAT_QUIET,
   nextSquareIndex,
@@ -19,8 +18,8 @@ import {
 import type { ReviewMove } from "@/lib/review";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-const LIGHT_CIVIDIS = ["#efd652", "#ada476", "#747272", "#10366c"];
-const DARK_CIVIDIS = ["#4d566d", "#817d75", "#b2a874", "#f6dd4c"];
+const LIGHT_PLUM = ["#ebccec", "#cc88d0", "#9d43a4", "#5a195f"];
+const DARK_PLUM = ["#542a57", "#95419a", "#cc7bd1", "#f0c8f1"];
 
 function move(overrides: Partial<ReviewMove> = {}): ReviewMove {
   return {
@@ -36,37 +35,49 @@ function move(overrides: Partial<ReviewMove> = {}): ReviewMove {
     bestSan: "Nf3",
     replyUci: "",
     replySan: "",
+    bestLine: [],
+    singleBest: true,
+    opponent: "",
+    playedAt: null,
     gameId: "9",
     ...overrides,
   };
 }
 
 describe("heat board", () => {
-  it("spreads colored squares across quantile Cividis steps with passing text", () => {
+  it("spreads colored squares across quantile plum steps with passing text", () => {
     const values = [4, 8, 12, 20, 28, 36, 44];
     expect(heatFloor(values)).toBeCloseTo(8.8);
     const scale = heatScale(values, "light");
-    expect(scale.steps.map((step) => step.bg)).toEqual(LIGHT_CIVIDIS);
+    expect(scale.steps.map((step) => step.bg)).toEqual(LIGHT_PLUM);
     expect(heatStep(8, scale)).toBeNull();
     expect(heatStepIndex(8, scale)).toBeNull();
-    expect(heatStep(12, scale)?.bg).toBe("#efd652");
+    expect(heatStep(12, scale)?.bg).toBe("#ebccec");
     expect(heatStepIndex(12, scale)).toBe(0);
-    expect(heatStep(44, scale)?.bg).toBe("#10366c");
+    expect(heatStep(44, scale)?.bg).toBe("#5a195f");
     expect(heatStepIndex(44, scale)).toBe(3);
     const ranges = heatLegendRanges(scale);
     expect(ranges).toHaveLength(4);
+    expect(heatLegendRanges(heatScale([1, 1, 1], "light")).map((range) => range.used)).toEqual([false, false, false, true]);
     expect(ranges[0]?.low).toBe(Math.ceil(scale.floor));
     expect(ranges[3]?.high).toBe(Math.round(scale.max));
     const dark = heatScale(values, "dark");
-    expect(dark.steps.map((step) => step.bg)).toEqual(DARK_CIVIDIS);
-    expect(heatStep(44, dark)?.bg).toBe("#f6dd4c");
+    expect(dark.steps.map((step) => step.bg)).toEqual(DARK_PLUM);
+    expect(heatStep(44, dark)?.bg).toBe("#f0c8f1");
     const stark = heatScale(values, "light", true);
-    expect(stark.steps.map((step) => step.bg)).toEqual(LIGHT_CIVIDIS.slice(1));
+    expect(stark.steps.map((step) => step.bg)).toEqual(LIGHT_PLUM.slice(1));
     expect(heatPairsPass()).toBe(true);
     expect(contrastRatio(HEAT_GHOST, HEAT_QUIET.light[0])).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(HEAT_GHOST, HEAT_QUIET.light[1])).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(HEAT_QUIET.light[0], HEAT_FRAME)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(HEAT_QUIET.light[1], HEAT_FRAME)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps busier squares apart when most squares have one blunder", () => {
+    const scale = heatScale([1, 1, 1, 1, 1, 1, 1, 1, 2, 3], "light");
+    const steps = [1, 2, 3].map((value) => heatStepIndex(value, scale));
+    expect(new Set(steps).size).toBe(3);
+    expect(steps[2]).toBe(3);
+    const used = heatLegendRanges(scale).filter((range) => range.used);
+    expect(used.map((range) => [range.low, range.high])).toEqual([[1, 1], [2, 2], [3, 3]]);
   });
 
   it("names the squares, piece, and phase that cost the most", () => {

@@ -35,9 +35,11 @@ export type ReviewedMove = GameMove & {
 /** A small first-move edge for White, about what an engine gives the start position. */
 const START_CP = 20;
 
-export const VERDICT_SYMBOL: Record<MoveVerdict, string> = {
-  best: "!",
-  good: "",
+/** Every verdict but Good has a pin (REV-02). */
+export type PinnedVerdict = Exclude<MoveVerdict, "good">;
+
+/** The chess mark on a pin. Best shows a tick instead. */
+export const VERDICT_SYMBOL: Record<Exclude<PinnedVerdict, "best">, string> = {
   inaccuracy: "?!",
   mistake: "?",
   blunder: "??",

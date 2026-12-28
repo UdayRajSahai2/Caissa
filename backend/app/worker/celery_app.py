@@ -2,8 +2,7 @@ from celery import Celery
 
 from app.core.config import get_settings
 
-# ANA-06 / section 8.4. Tasks that call Stockfish are not defined yet.
-# This process exists so analysis never runs inside a web request (C-04).
+# ANA-06 / section 8.4. This process exists so analysis never runs inside a web request (C-04).
 ANALYSIS_TASK = "app.worker.tasks.analyze_game"
 INGESTION_TASK = "app.worker.tasks.ingest_player"
 

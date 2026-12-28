@@ -1,3 +1,5 @@
+import chess
+
 from app.db.memory import MemoryGameStore
 from app.db.repository import SqlGameStore
 from app.engine.stockfish import Engine, evaluate_game
@@ -10,6 +12,12 @@ def analyze_stored_game(internal_id: str, store: GameStore, engine: Engine) -> d
     try:
         if store.analysis_exists(internal_id) and store.suggestions_ready(internal_id):
             return {"game_id": internal_id, "status": "already_processed", "blunders": 0}
+        unchecked = store.unchecked_puzzles(internal_id)
+        if unchecked:
+            # Scored before PUZ-02 was stored: check its blunders, and leave the evals alone.
+            checks = {ply: engine.check_puzzle(chess.Board(fen), best) for ply, fen, best in unchecked}
+            store.save_puzzle_checks(internal_id, checks)
+            return {"game_id": internal_id, "status": "puzzles_checked", "blunders": len(checks)}
         stored = store.load_game(internal_id)
         if stored is None:
             raise KeyError(internal_id)

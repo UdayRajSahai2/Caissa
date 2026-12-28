@@ -8,6 +8,7 @@ from app.core.config import Settings
 from app.db.memory import MemoryGameStore
 from app.domain.blunder import MoveJudgement
 from app.domain.normalize import NormalizedGame, NormalizedMove
+from app.domain.puzzle import PuzzleCheck
 from app.engine.stockfish import AnalyzedMove
 from app.jobs.status import MemoryJobBook
 from app.main import create_app
@@ -291,6 +292,8 @@ def test_a_scored_game_returns_the_better_move_without_another_job() -> None:
     assert note["played_uci"] == "e2e4"
     assert note["best_uci"] == "g1f3"
     assert note["best_san"] == "Nf3"
+    assert note["best_line"] == [{"uci": "g1f3", "san": "Nf3"}]
+    assert note["single_best"] is True
     assert "pgn" not in detail.text
     # REV-01: every move comes back for the game review, with its eval and labels' inputs.
     assert detail.json()["moves"] == [
@@ -341,6 +344,7 @@ def _analyzed(best_uci: str | None) -> AnalyzedMove:
             under_time_pressure=False,
         ),
         best_uci=best_uci,
+        puzzle=None if best_uci is None else PuzzleCheck(line=(best_uci,), single_best=True),
     )
 
 
@@ -364,6 +368,17 @@ def test_the_library_report_counts_scored_games_and_queues_the_rest() -> None:
     assert body["blunders"][0]["game_id"] == scored
     assert body["blunders"][0]["square"] == "e4"
     assert body["blunders"][0]["best_uci"] == "g1f3"
+    # WRP-01: only scored games are listed, and never their PGN.
+    assert body["games"] == [
+        {
+            "id": scored,
+            "opponent": "bob",
+            "opening": "",
+            "result": "loss",
+            "player_color": "white",
+            "played_at": "2026-10-03T00:00:00+00:00",
+        }
+    ]
     assert score.status_code == 200
     assert score.json()["queued"] == 1
     assert score.json()["status"] == "queued"
@@ -401,6 +416,7 @@ def test_an_unknown_player_has_an_empty_library_report() -> None:
         "games_analyzed": 0,
         "games_scored": 0,
         "blunders": [],
+        "games": [],
     }
     assert score.json()["status"] == "ready"
     assert score.json()["queued"] == 0

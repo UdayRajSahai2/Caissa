@@ -1,0 +1,27 @@
+[
+ {
+  "shape": "Color fields",
+  "theme": "custom",
+  "axes": "light/geometric-sans/cool",
+  "hero": "Head and form left, position right",
+  "nav": "mark, destinations, theme",
+  "footer": "name large over credits",
+  "imagery": "product",
+  "photos": [],
+  "entry": "design/blue-board/index.html",
+  "fingerprint": "blue-board-fields",
+  "sections": [
+   "Hero",
+   "Verdicts",
+   "Heatmap",
+   "Phases",
+   "Puzzle",
+   "Footer"
+  ],
+  "signature": "the losing move marked on the board",
+  "waived": [],
+  "prompt": "Caissa design system, clear, distinguishable colors",
+  "mode": "build",
+  "date": "2026-12-26"
+ }
+]

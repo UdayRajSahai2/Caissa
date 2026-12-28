@@ -29,6 +29,7 @@ function blunder(ply: number) {
     played_uci: "e2e4",
     best_uci: "g1f3",
     best_san: "Nf3",
+    single_best: true,
   };
 }
 
@@ -63,7 +64,7 @@ describe("LibraryReport", () => {
   });
 
   it("shows the last report at once on return, marked as updating, then the fresh one (FST-02)", async () => {
-    rememberReport("hikaru", { gamesTotal: 2, gamesAnalyzed: 1, gamesScored: 1, moves: [] });
+    rememberReport("hikaru", { gamesTotal: 2, gamesAnalyzed: 1, gamesScored: 1, games: [], moves: [] });
     let answer: (value: Response) => void = () => undefined;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
     render(<Harness />);

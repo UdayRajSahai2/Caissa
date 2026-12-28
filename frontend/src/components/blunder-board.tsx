@@ -8,7 +8,6 @@ import {
   heatLegendRanges,
   heatScale,
   heatStep,
-  heatStepIndex,
   isDarkSquare,
   nextSquareIndex,
   shareOf,
@@ -20,6 +19,7 @@ import {
   type HeatModel,
   type HeatTheme,
 } from "@/lib/heat-board";
+import { fill } from "@/lib/fill";
 import { messages } from "@/messages/en";
 import styles from "./blunder-board.module.css";
 
@@ -58,6 +58,7 @@ export function BlunderBoard({
     theme,
     highContrast,
   );
+  const legend = heatLegendRanges(scale);
   const cells = cellsFromFen(START_FEN, orientation);
   const numbered = new Set(model.ranked.slice(0, HEAT_TOP_NUMBERS).map((cell) => cell.square));
   const tipCell = tip ? model.bySquare[tip] : undefined;
@@ -110,9 +111,8 @@ export function BlunderBoard({
             const heat = model.bySquare[cell.square];
             const value = heat ? squareValue(heat, metric) : 0;
             const step = heatStep(value, scale);
-            const stepIndex = heatStepIndex(value, scale);
             const isSelected = selected === cell.square;
-            const showNumber = numbered.has(cell.square) || isSelected || tip === cell.square;
+            const showFlag = numbered.has(cell.square) || isSelected || tip === cell.square;
             const label = heat ? squareLabel(cell.square, heat, model, metric) : `${cell.square}: no blunders`;
             const lift = step ? towerLift(value, scale.max) : 0;
             const raised = skyline && lift > 0;
@@ -123,8 +123,7 @@ export function BlunderBoard({
                 className={[
                   styles.square,
                   isDarkSquare(cell.square) ? styles.tileB : styles.tileA,
-                  step ? "" : styles.empty,
-                ].filter(Boolean).join(" ")}
+                ].join(" ")}
                 style={{
                   backgroundColor: skyline ? undefined : step?.bg,
                   color: step?.fg,
@@ -146,23 +145,18 @@ export function BlunderBoard({
                 }}
                 onBlur={() => setTip((current) => (current === cell.square ? null : current))}
               >
-                {showPieces && cell.code && !step && !isSelected ? <GhostPiece code={cell.code} /> : null}
+                {showPieces && cell.code && !(heat && skyline) ? <GhostPiece code={cell.code} above={Boolean(heat)} /> : null}
                 {raised ? (
                   <Tower
                     lift={lift}
                     color={step?.bg}
-                    flag={showNumber && heat ? `${cell.square}: ${metric === "count" ? heat.count : heat.cpLoss}` : null}
+                    flag={showFlag && heat ? `${cell.square}: ${metric === "count" ? heat.count : heat.cpLoss}` : null}
                   />
                 ) : null}
-                {stepIndex !== null && !skyline ? (
-                  <span className={styles.dots} aria-hidden="true">
-                    {Array.from({ length: stepIndex + 1 }, (_, dot) => (
-                      <span key={dot} className={styles.dot} />
-                    ))}
+                {heat && !skyline ? (
+                  <span className={showPieces && cell.code ? `${styles.number} ${styles.below}` : styles.number}>
+                    {metric === "count" ? heat.count : heat.cpLoss}
                   </span>
-                ) : null}
-                {showNumber && heat && !skyline ? (
-                  <span className={styles.number}>{metric === "count" ? heat.count : heat.cpLoss}</span>
                 ) : null}
               </button>
             );
@@ -188,8 +182,8 @@ export function BlunderBoard({
       <div className={styles.legend} role="group" aria-label={messages.heatLegendLabel}>
         <div className={styles.legendScale}>
           <div className={styles.legendStrip} aria-hidden="true">
-            <span className={`${styles.stripCell} ${styles.tileA} ${styles.quietCell}`} />
-            {scale.steps.map((step) => (
+            <span className={`${styles.stripCell} ${styles.tileA}`} />
+            {scale.steps.filter((_, index) => legend[index]?.used).map((step) => (
               <span key={step.bg} className={styles.stripCell} style={{ backgroundColor: step.bg }} />
             ))}
           </div>
@@ -201,7 +195,7 @@ export function BlunderBoard({
                 ({messages.heatQuietBelow} {Math.ceil(scale.floor)})
               </span>
             </span>
-            {heatLegendRanges(scale).map((range, index) => (
+            {legend.map((range, index) => range.used ? (
               <span key={`${range.low}-${range.high}-${index}`}>
                 {heatStepMeaning(index, scale.steps.length)}
                 <span className={styles.legendValue}>
@@ -209,7 +203,7 @@ export function BlunderBoard({
                   ({range.low === range.high ? String(range.low) : `${range.low}–${range.high}`})
                 </span>
               </span>
-            ))}
+            ) : null)}
           </div>
         </div>
       </div>
@@ -232,14 +226,15 @@ function Tower({ lift, color, flag }: { lift: number; color: string | undefined;
   );
 }
 
-function GhostPiece({ code }: { code: string }) {
+/** The piece that starts on the square. On a square with blunders it sits above the number, never behind it. */
+function GhostPiece({ code, above }: { code: string; above: boolean }) {
   const src = pieceSrc(code);
   if (!src) {
     return null;
   }
   return (
     <span
-      className={styles.ghost}
+      className={above ? `${styles.ghost} ${styles.above}` : styles.ghost}
       style={{ maskImage: `url("${src}")`, WebkitMaskImage: `url("${src}")` }}
     />
   );
@@ -262,7 +257,7 @@ function heatStepMeaning(index: number, stepCount: number): string {
 function squareLabel(square: string, cell: NonNullable<HeatModel["bySquare"][string]>, model: HeatModel, metric: HeatMetric): string {
   const average = averageCp(cell);
   const loss = average === null ? messages.reviewMate : `${average} centipawns`;
-  return `${square}: ${cell.count} blunders, ${shareOf(cell, model, metric)} percent of the total, average ${loss}`;
+  return `${square}: ${fill(messages.heatBlunders, { count: cell.count })}, ${shareOf(cell, model, metric)} percent of the total, average ${loss}`;
 }
 
 function useHeatTheme(): HeatTheme {

@@ -13,8 +13,9 @@
 }
 
 .toggle[aria-pressed="true"] {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
   font-weight: 700;
 }
 

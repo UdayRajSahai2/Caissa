@@ -47,10 +47,7 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         user = quote_plus(self.postgres_user)
         password = quote_plus(self.postgres_password)
-        return (
-            f"postgresql+psycopg://{user}:{password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
-        )
+        return f"postgresql+psycopg://{user}:{password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
 
     @field_validator("cors_origins", mode="before")
     @classmethod

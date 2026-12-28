@@ -1,8 +1,8 @@
 # Game Insights — Project Specification (Single Source of Truth)
 
 Status: Living document. Every feature built must trace back to a requirement here.
-Version: 1.1 (adds Design System + India accessibility alignment)
-Last updated: 2026-10-10
+Version: 1.2 (completes the deferred parts of WRP-01, PUZ-02, PUZ-05, HMP-04, A11-06, A11-08, A11-16)
+Last updated: 2026-12-28
 
 ---
 
@@ -93,8 +93,7 @@ visual-first alternative that never asks for a Chess.com password.**
 - Security baseline (Section 8.2)
 
 ### 3.2 Explicitly out of scope for Batch 1 (do not build yet)
-- User accounts / login / authentication
-- Opening repertoire tracking (Batch 2)
+- Opening repertoire tracking (Batch 2). Opening results in the report (WRP-01) are in scope.
 - Study companion / embeddable annotated board (Batch 3)
 - Lichess data source (future — adapter interface must allow it, implementation does not)
 - Club/tournament pairing tools
@@ -186,6 +185,10 @@ Implementation notes for the open choices in ANA-03 and ANA-04:
   paired with an explanation of what it means).
 - WRP-03: THE system SHALL regenerate the report only when new games are
   ingested, not on every page view.
+- WRP-04: WHERE at least 10 games are scored THE report SHALL show whether the player is
+  improving: blunders per game over equal groups of games, oldest to newest, with every value
+  written on its bar and a sentence that compares the older half with the newer half.
+  (Added 2026-12-28.)
 
 Implementation notes for WRP and SHR-02:
 - The report is built in the browser from the stored blunders the report endpoint
@@ -194,8 +197,14 @@ Implementation notes for WRP and SHR-02:
   Insights: blunders per game, weakest phase, clock (under 30 seconds), piece, square,
   and big swings (500+ centipawns or an allowed mate). Below the cards: a table by
   phase and the five costliest blunders with the better move.
-- Opening performance (WRP-01) needs each game's opening and result, which the report
-  payload does not carry yet. It is deferred until the API exposes them.
+- Opening performance (WRP-01): ingestion reads the opening family ("Sicilian Defense") from the
+  PGN's `ECOUrl` header and stores it on the game. The report endpoint returns one row per scored
+  game (opponent, opening, result, color, date; never the PGN). The report lists the openings
+  played most with games, score (a draw counts half), and blunders in the opening phase. An
+  insight names the lowest-scoring opening with 3 or more games when it scores below the
+  player's overall result.
+- WRP-04 uses up to 6 groups of at least 5 games. A change under 10% is called steady.
+- Games are named by opponent and date wherever they appear, never by a database id.
 - SHR-02: "Download image" saves a PNG drawn on a canvas; "Download text" saves the
   same content as plain text for screen readers and copy-paste. Both are made in the
   browser from the same lines; nothing is uploaded.
@@ -203,12 +212,13 @@ Implementation notes for WRP and SHR-02:
 ### 4.4 Blunder Heatmap (ID prefix: HMP) — hero feature
 - HMP-01: THE system SHALL render blunder frequency/severity as a spatial
   visualization (by board region and/or game phase), not only as a list.
-- HMP-02: THE system SHALL use a colorblind-safe, perceptually uniform
-  color scale (diverging, not pure red/green) for the heatmap.
+- HMP-02: THE system SHALL use a colorblind-safe sequential color scale
+  (one hue, light to dark, never red/green) for the heatmap (Section 14.3).
 - HMP-03: THE system SHALL display the numeric eval value alongside color
   for every data point, so color is never the sole carrier of information.
 - HMP-04: WHEN a user selects a region/cell on the heatmap THE system
-  SHALL allow drilling down to the specific game(s) and move(s) behind it.
+  SHALL allow drilling down to the specific game(s) and move(s) behind it. Each entry links to
+  that game's review, opened on that move (`/player/<username>/games?game=<id>&ply=<n>`).
 - HMP-05: THE system SHALL be keyboard-navigable (tab/arrow-key operable),
   not mouse/touch-only.
 - HMP-06: WHERE the heatmap is shown THE system SHALL offer a "3D skyline"
@@ -237,9 +247,14 @@ Implementation notes for PUZ:
   puzzle per game before repeating a game, then the costliest blunder. A filter narrows
   the set to opening, middlegame, or endgame.
 - Puzzles are one move: the engine's best move is the solution. After the attempt the
-  board shows the better move and the engine's reply that punished the original move.
-  Multi-move lines and the PUZ-02 Stockfish uniqueness check are deferred; they need the
-  engine line stored per blunder and a re-score.
+  board shows the better move, the reply that punished the original move, and the engine's line
+  (up to 5 half-moves), which can be stepped through on the board (PUZ-05).
+- PUZ-02: for every blunder the worker searches the position again for the two best moves. The
+  puzzle is kept only when the best move is the same one and its win chance (REV-02 formula) is
+  10 or more points above the second. The line and the verdict are stored on the blunder row.
+  Games scored before this check get only the check, not a full re-score.
+- Only legal moves are attempts. An illegal move is explained in text and is not a miss.
+  Selecting a piece marks its legal squares with a dot (a ring on captures).
 - Pieces slide to their square (Section 14.6 durations; none under reduced motion).
   A piece can be dragged as well as clicked; click and the keyboard always work (A11-06).
 - Hints come in steps, like Chess.com: "Hint" highlights the piece to move and names it
@@ -333,7 +348,7 @@ Stockfish run, no AI coach.
   list, stepped with buttons and with Left, Right, Home, and End while focus is in the review.
   The first view is the position before the player's first blunder, or the start if there is none.
 - REV-02: THE system SHALL label each move Best, Good, Inaccuracy, Mistake, or Blunder, as text
-  with an icon (never color alone, A11-03). The label comes from the mover's drop in win chance,
+  with its verdict pin (Section 14.2; Good is text only), never color alone (A11-03). The label comes from the mover's drop in win chance,
   where win chance = 50 + 50 * (2 / (1 + e^(-0.00368208 * cp)) - 1) and mate counts as 100 or 0:
   Best when the move equals the engine's move; Inaccuracy at a 10+ point drop; Mistake at 20+;
   Blunder at 30+. For the player's own moves Blunder is exactly the ANA-03 tag, so counts match
@@ -424,8 +439,8 @@ Design (DSN):
 - DSN-02: WHEN the user's OS/browser prefers a color scheme THE system SHALL
   default to it, and SHALL provide a manual light/dark toggle that persists
   the choice in local storage.
-- DSN-03: THE system SHALL use at most one accent color for primary actions
-  and key highlights; all other UI SHALL use the neutral scale.
+- DSN-03: THE system SHALL use gold for main buttons and royal blue for links and
+  outlined buttons (gold in dark mode), and SHALL give every other color one job (Section 14.1).
 - DSN-04: THE system SHALL present the Blunder Heatmap as the dominant
   focal element of the results dashboard, above or beside (never below) the
   Weakness Report summary.
@@ -459,7 +474,8 @@ Accessibility (A11):
   link SHALL be the first focusable element.
 - A11-06: WHERE a function can be done by dragging (moving a chess piece)
   THE system SHALL provide a non-drag alternative (click/keyboard
-  select-then-move, and a text move input) (WCAG 2.2 SC 2.5.7).
+  select-then-move, and a text move input) (WCAG 2.2 SC 2.5.7). The text input accepts
+  "Nf3" and "g1f3".
 - A11-07: THE system SHALL make every interactive target at least 44x44 CSS
   pixels (exceeding the WCAG 2.2 AA minimum of 24x24).
 - A11-08: THE chessboard SHALL expose a keyboard model: arrow keys move
@@ -544,15 +560,13 @@ Changing any row requires updating this document first (per C-03).
 ```
 players        id, chesscom_username (unique), last_synced_at
 games          id, player_id FK, chesscom_game_id (unique), pgn,
-               time_control, time_class, result, played_at, raw_json
+               time_control, time_class, result, played_at, raw_json, opening
 moves          id, game_id FK, ply_number, move_san, fen_before,
                eval_cp, eval_mate, clock_remaining_seconds,
                is_blunder, blunder_severity_cp, board_region
 blunders       id, move_id FK, game_id FK, player_id FK,
-               phase, under_time_pressure (bool)
-puzzles        id, player_id FK, source_move_id FK, fen,
-               best_move_uci, difficulty_estimate,
-               verified_single_best_move (bool)
+               phase, under_time_pressure (bool),
+               best_line, single_best (bool; the PUZ-02 check, null until checked)
 jobs           id, player_id FK, status, progress_pct,
                error_message, created_at, completed_at
 reports        id, player_id FK, weakness_summary_json,
@@ -668,9 +682,8 @@ Indexes required: `games.chesscom_game_id` (unique), `moves.game_id`,
   real load is observed — ANA-02 depth of 14 is a starting assumption.
 - Report cache TTL of 24h (ING-03) is an assumption — revisit once usage
   patterns are known.
-- Chess piece set not yet chosen — must be an open-licensed set (e.g. from
-  Lichess's open-source piece sets) and each piece MUST be verified at >=3:1
-  contrast against both board square colors in Section 14.3.
+- Decided 2026-12-28 (C-02): the code is under AGPL-3.0 (`LICENSE`). The Staunty pieces keep their
+  own non-commercial license.
 - Font choices (Section 14.4) should be reviewed visually once real screens
   exist; swap only via the token layer, not in components.
 - Downloadable report image format (PNG vs. SVG) not yet decided — default
@@ -705,139 +718,141 @@ Binding on all UI work (C-10). Requirements that reference this section: DSN-01.
 All contrast ratios below were computed with the WCAG relative-luminance formula, not estimated.
 Any new color MUST be added here with its computed ratio before use.
 
-### 14.1 Aesthetic direction: "The analyst's study"
+### 14.1 Aesthetic direction: "Blue Board"
 
-A calm, focused, editorial look — like a well-made chess book, not a SaaS template.
+A plain page, warm ivory or near-black, with the board in a royal blue frame edged in gold. The move that lost the game is the loudest thing on it.
+[`DESIGN.md`](DESIGN.md) is the short rulebook; `design/blue-board/` holds the mockups.
 
-- **Mood**: warm paper in light mode; in dark mode a midnight ink page with ivory text and gold for
-  primary actions (the "midnight, ivory, and gold" direction), lots of whitespace. The page background is never white or black. Each color has one job: ink blue = brand, amber = accent, blue ramp = heatmap data, green = success only, red = danger only.
-- **One focal point per screen**: on the dashboard it is the Blunder Heatmap (DSN-04). On the landing page, before any games are analyzed, the focal point is the golden knight photo (`frontend/public/hero-knight.jpg`): an ivory knight on dark marble in gold light, matching the midnight, ivory, and gold direction. It fills the right side and fades into the page, so no text ever sits on it. It has alt text. The brand mark is the gold knight with the serif wordmark "Caissa" (`frontend/public/logo-mark.png`, painted with `--header-current`), and the favicon is the same knight on midnight.
-- **Restraint**: primary (ink blue) for header, buttons, selected cards, and links; amber for rings, serif headings, and hot highlights; green/red never used as brand or heatmap fills (DSN-03).
-- **Tokens**: every color, space, radius, and type size lives in `frontend/src/styles/tokens.css`. Components only reference `var(--token)`. A design change is an edit in that file. Colors are not stored in `.env`. `.env` holds machine config (database, API URL, Stockfish path).
+- **One color, one job**:
+
+| Color | Job | Never |
+|---|---|---|
+| Gold | the main button and the frame's edge; links and icons in dark | headings, data, verdicts |
+| Royal blue, bright | links, outlined buttons, focus, and icons in light | data |
+| Royal blue, deep | the frame around every board; headings in light | page or header backgrounds |
+| Ivory and blue | the board | buttons |
+| Red, orange, yellow, green | verdicts; red and green text also mark errors and success | headings, bars, decoration |
+| Plum | blunder counts: heatmap and phase bars | verdicts, buttons |
+| Midnight blue | footer and share image | buttons |
+| Cool neutrals | page, panels, text; ink fill marks the chosen option | |
+
+- **One focal point per screen**: on the dashboard it is the Blunder Heatmap (DSN-04). On the landing page it is a real lost position on the board (1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6), with the blunder and the best move marked. It has a text alternative and a visible caption. The brand mark is the knight (`frontend/public/logo-mark.png`) with the wordmark "Caissa", both in `--text`.
+- **Tokens**: every color, space, radius, and type size lives in `frontend/src/styles/tokens.css`. Components only reference `var(--token)`. The heat steps also live in `heat-board.ts`, where tests check their contrast. Colors are not stored in `.env`. `.env` holds machine config (database, API URL, Stockfish path).
 - **Data first**: charts and boards get clean axes, direct labels, and numbers — not decoration.
 - **Real content**: every state has written, specific copy (DSN-06).
 - **Avoid**: purple/indigo gradients, neon glows, heavy glassmorphism, stock-illustration
-  hero sections, default unstyled component-library themes, emoji as UI icons, “everything green.”
+  hero sections, colored stripes on card edges, tracked all-caps labels, emoji as UI icons.
 
 ### 14.2 Color tokens (verified WCAG contrast)
 
-Light theme:
+Ratios computed with the WCAG formula on 2026-12-26. Surfaces are listed as bg / surface / surface-2.
 
-| Token | Hex | Used for | Verified contrast |
-|---|---|---|---|
-| `--bg` | #f3eee3 | page background (warm paper) | — |
-| `--surface` | #faf7f0 | cards, panels | — |
-| `--surface-2` | #efe8dc | subtle fills, table stripes | — |
-| `--text` | #1c1a17 | body text | check ≥4.5:1 on bg/surface |
-| `--text-2` | #5c574e | secondary text | check ≥4.5:1 |
-| `--primary` | #1f3a5f | header, primary buttons, selected cards, links | white text on primary |
-| `--primary-hover` | #162a46 | hover/pressed | — |
-| `--on-primary` | #ffffff | text on primary | ≥4.5:1 on primary |
-| `--accent` | #b9770e | amber rings, serif headings, highlights | ≥4.5:1 on paper |
-| `--success` | #18643f | success only (“Analysis complete”, wins) | 5.9 on surface-2, 6.7 on surface |
-| `--warning` | #9a4a0b | mistakes / time pressure | 5.1 on surface-2, 5.8 on surface (was #c45c12, only 4.0:1 as text) |
-| `--error` | #b3261e | blunder badges, errors | ≥4.5:1 |
-| `--info` | #1f3a5f | info boxes | ≥4.5:1 |
-| `--info-tint` | #e8eef7 | info box fill | — |
-| `--border` | #7a7468 | input/component borders (needs 3:1) | ≥3:1 |
-| `--focus` | #0b57d0 | focus ring | ≥3:1 |
+| Token | Light | Dark | Used for | Contrast, light | Contrast, dark |
+|---|---|---|---|---|---|
+| `--bg` | #fbf7ec | #0a0c14 | page, header | — | — |
+| `--surface` | #ffffff | #141826 | cards, panels, inputs | — | — |
+| `--surface-2` | #e4e7f2 | #1f2538 | wells, tracks, notices | — | — |
+| `--heading` | #1c2c8c | #f4f1e8 | page and section headings | 11.0 / 11.7 / 9.5 | 17.3 / 15.6 / 13.5 |
+| `--text` | #111c32 | #f4f1e8 | text, chosen fill | 15.9 / 17.0 / 13.8 | 17.3 / 15.6 / 13.5 |
+| `--text-2` | #323d52 | #bfc3d2 | secondary text | 10.2 / 10.9 / 8.8 | 11.1 / 10.1 / 8.7 |
+| `--primary` | #1f3bb3 | #eab53f | links, outlined buttons, focus, feature icons | 8.4 / 9.0 / 7.3 | 10.4 / 9.4 / 8.1 |
+| `--primary-hover` | #162a86 | #f6c95c | hover, pressed | — | — |
+| `--action` | #eab53f | #eab53f | the main button's fill; the frame's edge | 6.3 on field | 8.7 on field |
+| `--action-hover` | #f6c95c | #f6c95c | hover, pressed | — | — |
+| `--on-action` | #111c32 | #111c32 | text on the main button | 9.0 on action | 9.0 on action |
+| `--border` | #747a8e | #7a8099 | control edges (3:1) | 4.0 / 4.3 / 3.5 | 5.0 / 4.5 / 3.9 |
+| `--error` | #a70123 | #ff8f98 | error text and edges | 7.3 / 7.9 / 6.4 | 9.0 / 8.1 / 7.0 |
+| `--success` | #176252 | #80e2b9 | success text | 6.8 / 7.2 / 5.9 | 12.5 / 11.4 / 9.8 |
+| `--field` / `--on-field` | #1c2c8c / #fdfaf0 | #151d42 / #fdfaf0 | the frame around a board, and its caption | 11.2 | 15.6 |
+| `--field-mint` | #c8efe0 | #092d24 | practice panels, won games | text 13.7 | 13.2 |
+| `--deep` / `--on-deep` | #121c5c / #fdfaf0 | #06070d / #fdfaf0 | footer, share image | 14.9 | 19.3 |
 
-Dark theme: midnight, ivory, and gold. The page is midnight ink, each surface steps lighter so
-cards lift off it, text is ivory, and gold marks primary actions, links, and selected controls.
-Blue stays for information and focus. Ratios computed with the WCAG formula (2026-11-07).
+Warm ivory page with white cards in light, near-black page in dark: the two themes must look clearly different at a glance.
+The gold edge is decoration (1.8:1 on ivory); the royal frame itself marks the board.
 
-| Token | Hex | Used for | Verified contrast |
-|---|---|---|---|
-| `--bg` | #0e1420 | page | — |
-| `--surface` | #161d2b | cards | — |
-| `--surface-2` | #1e2738 | subtle fills | — |
-| `--text` | #f1ebdd | body (ivory) | 15.5 on bg, 14.2 on surface, 12.6 on surface-2 |
-| `--text-2` | #bdb6a6 | secondary | 9.1 on bg, 8.4 on surface, 7.4 on surface-2 |
-| `--heading` | #f1ebdd | h1 | as `--text` |
-| `--primary` | #f2c14e | buttons, links, selected controls (gold) | 11.0 on bg, 10.1 on surface |
-| `--on-primary` | #0b1220 | text on gold | 11.2 on primary |
-| `--accent` | #ffc857 | amber accent | — |
-| `--success` | #5fcf95 | success only | 8.7 on surface |
-| `--warning` | #ffb020 | warning | 9.2 on surface |
-| `--error` | #ff8a80 | danger | 7.4 on surface |
-| `--info` | #8fb4ee | info | 8.0 on surface, 7.4 on info-tint |
-| `--info-tint` | #17233a | info fill | — |
-| `--border` | #8a93a3 | borders | 6.0 on bg, 5.5 on surface |
-| `--focus` | #8ab4f8 | focus ring | 8.7 on bg, 8.0 on surface |
+Verdict pins. Each verdict has a shape, a chess mark, a color, and a word:
 
-The focus ring is drawn 2px outside the control, so the colors it touches are the page and the
-control's outer edge gap (8.7:1), not the gold fill itself (1.3:1). Keep `outline-offset` at 2px or
-more on gold controls.
+| Verdict | Shape | Mark | Light | Dark | Mark on fill, light / dark |
+|---|---|---|---|---|---|
+| Blunder | octagon | ?? | #a70123 | #d32d43 | 7.5 / 4.7 |
+| Mistake | rounded square | ? | #f28f29 | #f28f29 | 7.0 / 7.0 |
+| Inaccuracy | diamond | ?! | #f7e555 | #f7e555 | 13.1 / 13.1 |
+| Best | circle | tick | #298973 | #80e2b9 | 4.1 (icon, 3:1) / 10.8 |
 
-Header stays ink blue (not the same as page mint/green). Amber rule under the bar.
-
-| Token | Light | Dark |
-|---|---|---|
-| `--header-bg` | #1f3a5f | #0a0f19 |
-| `--on-header` | #ffffff | #f1ebdd |
-| `--header-chip` | #faf7f0 | #1a202a |
-| `--header-chip-text` | #1c1a17 | #e9e6df |
-| `--header-chip-accent` | #b9770e | #ffc857 |
-| `--header-chip-border` | #7a7468 | #8a93a3 |
-| `--header-current` | #f2c14e (6.8:1 on header) | #ffc857 (12.5:1 on header) |
+- Good gets no pin. The word beside a pin is `--text`, never the verdict color: orange and yellow are too light to read.
+- Closest pair of verdict colors (OKLab distance x 100): 20.6 light, 16.3 dark; for red-green color blindness 12.3 and 12.7 (Machado 2009).
 
 Rules:
-- Semantic colors (success/warning/error/info) are ALWAYS paired with an icon and a text label (A11-03).
-- Never put `--text-2` on a colored fill without re-verifying the ratio.
+- Error and success text is ALWAYS paired with an icon or a plain sentence (A11-03).
+- Never put `--text-2` on a new colored fill without measuring the ratio.
 - Implement as CSS variables on `:root`, redefined under `@media (prefers-color-scheme: dark)`
   guarded by `:root:not([data-theme="light"])`, and again under `:root[data-theme="dark"]`,
   so the manual toggle (DSN-02) overrides the OS preference.
 
 ### 14.3 Heatmap and board colors
 
-Heatmap uses **Cividis** (blue → grey → yellow), sampled via `d3-scale-chromatic`
-`interpolateCividis`. No green/red, so success/danger roles stay clear. Quiet tiles are cool
-grey (light) or ink navy (dark); frame is `#14213a`. The busiest squares show their number;
-there are no extra rings on hot squares, so the only outline on the board is the selection.
-Quantile cuts and gaps stay in `heat-board.ts`.
+The heatmap uses four **plum** steps. Light theme runs pale to dark, dark theme runs dark to pale, so
+the busiest squares always stand out most from the page. No verdict or button uses plum.
 
-Light stops (toward navy): `0.92, 0.7, 0.45, 0.12` · Dark stops (toward yellow): `0.3, 0.51, 0.72, 0.95`.
+| Step | Light (number on it) | Dark (number on it) |
+|---|---|---|
+| 1 | #ebccec (11.6) | #542a57 (10.9) |
+| 2 | #cc88d0 (6.5) | #95419a (5.8) |
+| 3 | #9d43a4 (5.3) | #cc7bd1 (5.9) |
+| 4 | #5a195f (11.6) | #f0c8f1 (11.5) |
 
-- Every heatmap cell MUST show its numeric value (A11-03, HMP-03); color is secondary.
+Quiet tiles are cool gray: #e9ebf2 and #dfe2ec (light), #1a1f30 and #22283b (dark).
+Quantile cuts stay in `heat-board.ts`. They run over the different values, so many squares with one blunder do not share
+the top color with the busiest square, and the legend lists only the steps in use.
+
+- "Show starting pieces" (on by default) draws the piece that starts on each square, also where blunders landed:
+  piece above, count below, so neither covers the other. In the 3D skyline only squares without blunders show it.
+- Every square with a blunder shows its numeric value (A11-03, HMP-03); color is secondary. In the
+  3D skyline only the busiest squares carry a label, so labels do not overlap.
 - When new scores arrive while polling, tiles ease to their new color (DSN-08 applies);
   the board does not replay its entrance or redraw when a poll returns the same data.
-- Legend is a connected strip with inclusive ranges under each step; optional corner dots mark the step index.
-- Phase bars use mid-Cividis tones; amber is accent only, never a heatmap fill.
+- Legend is a connected strip with inclusive ranges under each step.
+- Phase bars use plum step 3.
 - The selected square keeps its own heat fill and is marked by a two-tone ring
-  (ink `#0b1220` inside, white outside) plus a slight inset. It is the only outline on the board.
-  Selection is never a fill color, because any fill collides with some step of the
-  ramp (dark-theme Cividis ends in yellow, close to amber).
-- Red is reserved for literal blunder badges/icons, not the heat fill.
+  (page color inside, ink outside) plus a slight inset. Selection is never a fill color.
 
-Board squares (playable review boards): light `#ebecd0` (`--board-light`), dark `#779556` (`--board-dark`).
-`--on-board` is `#1c1a17`; headings on paper use amber (`--accent`); brand chrome uses `--primary`.
+Board squares: light `#f6f1e3` (`--board-light`), dark `#94a7e4` (`--board-dark`). `--on-board` is
+`#111c32` (15.1 and 7.2). In dark mode the squares dim to `#e6e1d3` and `#91a2dc` (ink 13.0 and 6.8). **Arrows and pins
+are the same in both themes.** A review, puzzle, or lesson board sits in the royal frame (`--field`) with a gold edge;
+small boards get a 1px edge (`--board-edge` #4a5cab).
+- The played move is a solid red arrow (`--mark-played` #a70123, at least 3.1:1). The better move is a dashed
+  green arrow (`--mark-best` #298973, 3.8:1 on light squares and on its light halo). Pieces sit above arrows. In a
+  review, a pin on the target square names the verdict, on the corner away from the arrow.
+- The selected piece and hints are an ink ring inside the square; the last move is an ink tint.
+- Counts on a review board tint the square plum (`--mark-heat` #9d43a4) and show the number.
 - Every piece in the chosen set MUST be verified at >=3:1 against BOTH square colors.
-- Offer a high-contrast board theme (e.g. near-white vs. near-black squares with
-  strongly outlined pieces) as a user setting.
-- Highlight colors (last move, selected piece, legal moves) need >=3:1 against the
+- The high-contrast board is a user setting (`data-board="contrast"`, saved on the device): white
+  `#ffffff` and near-black `#2b2f3a` squares (13.4:1 against each other), with a dark outline on
+  white pieces and a white outline on black pieces.
+- Highlights (last move, selected piece, legal moves) need >=3:1 against the
   squares they overlay AND a non-color cue (outline, dot, or ring).
 
 ### 14.4 Typography
 
 | Role | Font | Notes |
 |---|---|---|
-| Display headings (h1, h2 only) | Fraunces (serif) | gives the editorial/"chess book" character |
-| UI + body | Manrope (sans) | clean, highly legible |
-| Notation, eval numbers, code | IBM Plex Mono | use tabular figures so columns of numbers align |
+| Headings, large figures | Lexend | 800 for h1, 700 for h2, 600 for h3 |
+| Everything else, moves included | Atkinson Hyperlegible Next | 400, 600, 700; l and 1, O and 0 look different |
 
 - Load via `next/font` (self-hosted, no third-party request at runtime).
-- Every font has a real fallback stack (e.g. `Georgia, serif` / `system-ui, sans-serif` / `ui-monospace, monospace`).
+- Every font has a real fallback stack (`system-ui, sans-serif`).
+- Columns of numbers use tabular figures.
+- Sentence case everywhere. No tracked capitals, no small label above a heading.
 - Type scale (ratio ~1.25, base 16px): 13 / 14 / 16 / 20 / 25 / 31 / 39 / 49 px.
-- Body text minimum 16px; line-height 1.5–1.6 for body, 1.2–1.3 for headings.
+- Body text minimum 16px; line-height 1.5–1.6 for body, 1.1–1.3 for headings.
 - Line length 60–75 characters for prose.
 - Never use font weight below 400 for body text. Support user text-spacing overrides
   (WCAG 1.4.12) — no fixed-height text containers.
-- Max 3 font families total; weights limited to 400, 500, 700.
 
 ### 14.5 Spacing, shape, elevation, layout
 
 - **Spacing scale (4px base)**: 4, 8, 12, 16, 24, 32, 48, 64, 96. No other values.
-- **Radius**: 4 (inputs/chips), 8 (buttons/cards), 16 (large panels), 9999 (pills/avatars).
+- **Radius**: 4 (small marks), 8 (cards, options), 12 (buttons, inputs, boards), 16 (large panels), 9999 (nav links, avatars).
 - **Elevation**: 3 levels only — flat (border only), raised (cards), overlay (popovers/dialogs).
   In dark mode express elevation with lighter surface + border, not heavy shadows.
 - **Layout**: content max-width 1200px; 12-column grid on desktop; single column on mobile.
@@ -863,7 +878,7 @@ Board squares (playable review boards): light `#ebecd0` (`--board-light`), dark 
 | **Chessboard** | Per A11-06/A11-08: keyboard model, text move input alternative, aria-live announcements, coordinates labeled, orientation toggle, high-contrast theme. |
 | **Puzzle player** | Prompt ("White to move — find the best move"), feedback with icon + text ("Correct" / "Not quite"), reveal best line on failure (PUZ-05), progress "Puzzle 3 of 12", skip control. |
 | **Tabs / navigation** | Real `role="tablist"` pattern with arrow-key support, or plain links to routes; visible selected state not reliant on color alone (underline + weight). |
-| **Buttons** | Primary (filled `--primary`), secondary (outlined), tertiary (text). Visible focus ring, 44px min height, disabled state still meets 3:1 on its boundary where it conveys status. |
+| **Buttons** | Primary (filled gold `--action`), secondary (outlined), tertiary (text). A chosen option is ink-filled. Visible focus ring, 48px tall (44px minimum), disabled state still meets 3:1 on its boundary where it conveys status. |
 | **Tooltips/popovers** | Open on hover AND focus, dismissible with Escape, hoverable, persistent until dismissed (A11-10). Never the only place important info lives. |
 | **Toasts/alerts** | Icon + text + semantic color; `role="status"` (or `alert` for errors); never auto-dismiss errors. |
 | **Share card (image)** | Fixed-size layout on brand tokens, includes text version of every stat (not just a graphic), generated image carries alt text when embedded in-app. |
@@ -876,11 +891,11 @@ Landing (`/`):
 [skip link]
 header: logo · nav (Analyze, Learn; My games and Puzzles once a player is known) .... Sign in (opens the
         sign-in dialog) or the avatar menu (initials; Your Chess.com accounts, Sign out) · theme toggle
-main (full-bleed hero: text left, the battle plate right, fading into the page):
+main (hero on the plain page: text left, a real lost position on the board right, with its caption):
   h1  "See where your games are really lost."
-  p   one-sentence value prop (free, open source, no signup)
+  p   one-sentence value prop (free, open source)
   [ Chess.com username input ] [ Analyze my games ]
-  small: "No account needed. Your games are public data; we never ask for a password."
+  small: "Sign in with GitHub or Google. Caissa never asks for a Chess.com password."
   four short feature blurbs: Heatmap / Weakness report / Your own puzzles / Lessons
 footer: Open source (repo link) · Accessibility statement · Privacy
 ```
@@ -889,7 +904,7 @@ in a different color or italic. Hype copy ("the ultimate chess experience") is n
 
 Dashboard (`/player/<username>`, NAV-04; the header adds the compact search, NAV-03):
 ```
-header (sticky; must not obscure focused elements — A11-04)
+header (sticky from 640 px up, static on phones; must not obscure focused elements — A11-04)
 main:
   h1 "Analysis for <username>"   [job progress panel when running]
   ┌──────────────── HEATMAP (hero, dominant) ─────────────┐ ┌ Weakness summary ┐

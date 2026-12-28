@@ -1,6 +1,8 @@
 const SQUARE = /^[a-h][1-8]$/;
 const PHASE_ORDER = ["opening", "middlegame", "endgame"];
 
+export type LineMove = { uci: string; san: string };
+
 export type ReviewMove = {
   san: string;
   ply: number;
@@ -15,7 +17,14 @@ export type ReviewMove = {
   /** The engine's best reply right after the blunder: how the blunder is punished. Empty when the game ended. */
   replyUci: string;
   replySan: string;
+  /** PUZ-05: the engine's line from this position, best move first. */
+  bestLine: LineMove[];
+  /** PUZ-02: the engine found one clearly best move, so the position is a fair puzzle. */
+  singleBest: boolean;
   gameId: string;
+  /** Who and when, from the report's game list. Empty and null until they are known. */
+  opponent: string;
+  playedAt: string | null;
 };
 
 export type WeakPoint = {
@@ -211,12 +220,27 @@ function readReviewMove(value: unknown): ReviewMove | null {
     bestSan: typeof body.best_san === "string" ? body.best_san : "",
     replyUci: typeof body.reply_uci === "string" ? body.reply_uci : "",
     replySan: typeof body.reply_san === "string" ? body.reply_san : "",
+    bestLine: readLine(body.best_line),
+    singleBest: body.single_best === true,
     gameId: typeof body.game_id === "string" ? body.game_id : "",
+    opponent: "",
+    playedAt: null,
   };
 }
 
+function readLine(value: unknown): LineMove[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item: unknown) => {
+    const move = item as Partial<LineMove> | null;
+    return typeof move?.uci === "string" && typeof move.san === "string" ? [{ uci: move.uci, san: move.san }] : [];
+  });
+}
+
+/** PUZ-01, PUZ-02: a position with a saved better move that is clearly the best one. */
 export function canPractice(move: ReviewMove): boolean {
-  return move.fen.length > 0 && arrowEnds(move.bestUci) !== null && move.bestUci !== move.playedUci;
+  return move.singleBest && move.fen.length > 0 && arrowEnds(move.bestUci) !== null && move.bestUci !== move.playedUci;
 }
 
 function phaseLabel(phase: string): string {

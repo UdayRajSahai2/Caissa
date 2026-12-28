@@ -24,7 +24,7 @@ Caissa is a portfolio project. This file records the controls that exist in the 
 - Chess.com usernames are accepted only when they are 3–25 characters of letters, digits, `_`, or `-`. That check runs before a username is put in a URL. The API responds with a fixed message and does not echo the rejected value. Invalid names get `422` before any Chess.com request.
 - Chess.com URLs are requested only when the scheme is `https`, the host is exactly `api.chess.com`, the port is 443, and the path is that player's profile or one of their archives. Redirects are not followed. `HTTP_PROXY` from the environment is ignored (`trust_env=False`).
 - Downloads, scoring, and saving a username are limited per signed-in user (5/minute) and globally (60/minute). Limits live in Redis, so every API process shares them (`RATE_LIMIT_BACKEND=redis`; tests use `memory`). The response is `429` with `Retry-After`. A second score request while that game's job is still open returns the same job and does not start Stockfish again. Per-game score claims expire after 15 minutes.
-- Responses use Pydantic models. PGN text is not returned and is not written to the API log. The game review (REV) returns each move's SAN, UCI, FEN, eval, and clock, never the PGN.
+- Responses use Pydantic models. PGN text is not returned and is not written to the API log. The game review (REV) returns each move's SAN, UCI, FEN, eval, and clock, never the PGN. The library report adds each game's opponent, opening name, result, and date (WRP-01), and a short engine line per puzzle (PUZ-05), as public as the game itself.
 - Progress (GAM-06): the API stores only the user key, the kind of activity, a reference checked against a fixed pattern (puzzle `game-ply`, lesson slug, or game id), the Chess.com username and phase for puzzles, the result, and the time. Rejected values get `422` with a fixed message. A user can only read and delete their own rows (`POST /me/progress/reset`). Activity writes have their own per-user limit (60/minute, `RATE_LIMIT_ACTIVITY_REQUESTS`). There are no leaderboards, so no user's progress is shown to anyone else.
 - The proxy forwards each query key only with values that match that key's own pattern (`src/lib/proxy-path.ts`).
 
@@ -36,7 +36,7 @@ Caissa is a portfolio project. This file records the controls that exist in the 
 ### Secrets and dependencies
 
 - Configuration comes from the environment, `.env` (API), and `frontend/.env.local` (website). Both files are gitignored. Secrets: `INTERNAL_TOKEN` / `CAISSA_INTERNAL_TOKEN` (the same value), `NEXTAUTH_SECRET`, and the GitHub and Google OAuth secrets. None uses a `NEXT_PUBLIC_` prefix, so none reaches the browser.
-- `.github/workflows/dependency-audit.yml` runs `pip-audit` on the backend dependencies. `npm audit --omit=dev` reports 0 vulnerabilities (2026-11-08): Next.js 15.5.29 closes a critical advisory, and an npm `overrides` entry pins the PostCSS inside Next.js to 8.5.32 (same major version) to close the PostCSS advisories.
+- `.github/workflows/dependency-audit.yml` runs `pip-audit` on the backend dependencies, and `frontend.yml` fails on a critical `npm audit` finding. `npm audit --omit=dev` reports 0 vulnerabilities (2026-11-08): Next.js 15.5.29 closes a critical advisory, and an npm `overrides` entry pins the PostCSS inside Next.js to 8.5.32 (same major version) to close the PostCSS advisories.
 
 ## Known limits
 
@@ -53,7 +53,7 @@ Caissa is a portfolio project. This file records the controls that exist in the 
 - Create the OAuth apps with the production callback URLs (`https://<site>/api/auth/callback/github` and `.../google`).
 - Keep the API on a private network or behind the shared secret only; it needs no public CORS origin, since browsers do not call it.
 - HTTPS is the host's job (Vercel, Railway, Render, or similar). Confirm the deploy redirects HTTP to HTTPS.
-- Container image scanning, once the API image exists. Add `npm audit` to CI.
+- Scan the API image (`backend/Dockerfile`) in the registry you push it to. It runs as a user without root rights, with the API docs off.
 
 ## Local diagnostic
 

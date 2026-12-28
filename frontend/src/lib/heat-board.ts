@@ -1,5 +1,3 @@
-import { color } from "d3-color";
-import { interpolateCividis } from "d3-scale-chromatic";
 import { moveLabel, type ReviewMove } from "@/lib/review";
 
 /** A mate is stored as a huge centipawn loss. Cap it so one mate does not paint the whole board. */
@@ -14,27 +12,34 @@ const SECOND_SQUARE_RATIO = 0.5;
 const HEAT_FLOOR_QUANTILE = 0.2;
 const TEXT_CONTRAST = 4.5;
 const GRAPHIC_CONTRAST = 3;
-const INK = "#0b1220";
-const PAPER = "#ffffff";
-/** Cividis sample positions: dark theme rises toward yellow; light theme falls toward navy. */
-const DARK_STOPS = [0.3, 0.51, 0.72, 0.95] as const;
-const LIGHT_STOPS = [0.92, 0.7, 0.45, 0.12] as const;
+const INK = "#111c32";
+const PAPER = "#f7fbfe";
 
 export type HeatStep = {
   bg: string;
   fg: string;
 };
 
-/** Cividis sequential ramp (blue → grey → yellow). No green/red so brand roles stay intact. */
-const LIGHT_STEPS: readonly HeatStep[] = buildCividisSteps(LIGHT_STOPS);
-const DARK_STEPS: readonly HeatStep[] = buildCividisSteps(DARK_STOPS);
+/** Plum, quietest to busiest (spec 14.3). Each theme ends on the step that stands out most from its page. */
+const LIGHT_STEPS: readonly HeatStep[] = [
+  { bg: "#ebccec", fg: INK },
+  { bg: "#cc88d0", fg: INK },
+  { bg: "#9d43a4", fg: PAPER },
+  { bg: "#5a195f", fg: PAPER },
+];
+const DARK_STEPS: readonly HeatStep[] = [
+  { bg: "#542a57", fg: PAPER },
+  { bg: "#95419a", fg: PAPER },
+  { bg: "#cc7bd1", fg: INK },
+  { bg: "#f0c8f1", fg: INK },
+];
 
+/** The quiet tiles in tokens.css (--heat-tile-a, --heat-tile-b). */
 export const HEAT_QUIET = {
-  light: ["#e4e8ee", "#dbe0e8"],
-  dark: ["#1a2230", "#161d29"],
+  light: ["#e9ebf2", "#dfe2ec"],
+  dark: ["#1a1f30", "#22283b"],
 } as const;
 
-export const HEAT_FRAME = "#14213a";
 /** Ghost piece ink on quiet light tiles. */
 export const HEAT_GHOST = "#5b6b82";
 
@@ -53,6 +58,8 @@ export type HeatPiece = "p" | "n" | "b" | "r" | "q" | "k";
 
 export type HeatMove = {
   gameId: string;
+  opponent: string;
+  playedAt: string | null;
   ply: number;
   label: string;
   phase: string;
@@ -107,7 +114,8 @@ export function heatScale(values: readonly number[], theme: HeatTheme, highContr
   const max = sorted[sorted.length - 1] ?? 0;
   const palette = theme === "dark" ? DARK_STEPS : LIGHT_STEPS;
   const steps = highContrast ? palette.slice(1) : palette;
-  const colored = sorted.filter((value) => value >= floor);
+  // Different values, each once: many squares with a single blunder must not push every square to the top color.
+  const colored = [...new Set(sorted.filter((value) => value >= floor))];
   const count = steps.length;
   const cuts = Array.from({ length: Math.max(count - 1, 0) }, (_, index) => quantile(colored, (index + 1) / count));
   return { floor, max, cuts, steps };
@@ -133,12 +141,12 @@ export function heatStep(value: number, scale: HeatScale): HeatStep | null {
   return index === null ? null : (scale.steps[index] ?? null);
 }
 
-/** Inclusive integer ranges for each colored step, for the legend. */
-export function heatLegendRanges(scale: HeatScale): { low: number; high: number }[] {
+/** Inclusive integer ranges for each colored step, for the legend. With few blunders some steps are never used. */
+export function heatLegendRanges(scale: HeatScale): { low: number; high: number; used: boolean }[] {
   const lows: number[] = [Math.ceil(scale.floor)];
   const highs: number[] = [];
   for (let index = 0; index < scale.cuts.length; index += 1) {
-    const cut = Math.round(scale.cuts[index] ?? scale.max);
+    const cut = Math.ceil(scale.cuts[index] ?? scale.max);
     const low = lows[index] ?? cut;
     highs.push(Math.max(low, cut - 1));
     lows.push(cut);
@@ -147,7 +155,7 @@ export function heatLegendRanges(scale: HeatScale): { low: number; high: number 
   return scale.steps.map((_, index) => {
     const low = lows[index] ?? Math.ceil(scale.floor);
     const high = Math.max(low, highs[index] ?? Math.round(scale.max));
-    return { low, high };
+    return { low, high, used: low !== lows[index + 1] };
   });
 }
 
@@ -174,25 +182,6 @@ export function heatPairsPass(): boolean {
     }
   }
   return true;
-}
-
-function buildCividisSteps(stops: readonly number[]): HeatStep[] {
-  return stops.map((stop) => {
-    const bg = cividisHex(stop);
-    return { bg, fg: labelColor(bg) };
-  });
-}
-
-function cividisHex(stop: number): string {
-  const parsed = color(interpolateCividis(stop));
-  if (parsed === null) {
-    throw new Error("cividis color missing");
-  }
-  return parsed.formatHex();
-}
-
-function labelColor(background: string): string {
-  return contrastRatio(PAPER, background) >= TEXT_CONTRAST ? PAPER : INK;
 }
 
 /** Smallest tower height, so the coolest colored square still reads as raised. */
@@ -265,6 +254,8 @@ export function buildHeat(moves: readonly ReviewMove[], color: HeatColor, metric
     }
     cell.moves.push({
       gameId: move.gameId,
+      opponent: move.opponent,
+      playedAt: move.playedAt,
       ply: move.ply,
       label: moveLabel(move.ply, move.san),
       phase: move.phase,

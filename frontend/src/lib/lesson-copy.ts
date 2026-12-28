@@ -1,3 +1,4 @@
+import { capitalized, gameName } from "@/lib/game-name";
 import { sideToMove } from "@/lib/chess-board";
 import { HEAT_MATE_CP } from "@/lib/heat-board";
 import type { Lesson, LessonStepKind } from "@/lib/lesson";
@@ -45,7 +46,7 @@ export function lessonCaption(move: ReviewMove, kind: LessonStepKind): string {
   switch (kind) {
     case "position":
       return fill(messages.lessonCaptionPosition, {
-        game: move.gameId,
+        game: capitalized(gameName(move)),
         move: Math.ceil(move.ply / 2),
         side: sideName(move.fen),
       });

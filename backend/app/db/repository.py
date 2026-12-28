@@ -1,14 +1,16 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy import Select, and_, delete, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, selectinload
 
-from app.db.cards import GameCard, GameDetail, LibraryReport, ReviewMove, make_blunder_note, move_names
+from app.db.cards import GameCard, GameDetail, LibraryReport, ReportGame, ReviewMove, make_blunder_note, move_names
 from app.db.models import Blunder, Game, Move, Player
 from app.domain.normalize import NormalizedGame
 from app.domain.position import final_fen, opponent_name
+from app.domain.puzzle import PuzzleCheck
 from app.engine.stockfish import AnalyzedMove
 
 # The opponent's move right after a blunder. Its stored best move is how the blunder is punished.
@@ -64,28 +66,20 @@ class SqlGameStore:
         return pending
 
     def last_synced_at(self, username: str) -> datetime | None:
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None:
             return None
         return player.last_synced_at
 
     def game_count(self, username: str) -> int:
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None:
             return 0
-        total = self._session.scalar(
-            select(func.count()).select_from(Game).where(Game.player_id == player.id)
-        )
+        total = self._session.scalar(select(func.count()).select_from(Game).where(Game.player_id == player.id))
         return int(total or 0)
 
     def fetched_archives(self, username: str) -> list[str]:
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None or not player.fetched_archives:
             return []
         return [url for url in player.fetched_archives if isinstance(url, str)]
@@ -98,14 +92,10 @@ class SqlGameStore:
             self._session.commit()
 
     def list_games(self, username: str, page: int, page_size: int) -> tuple[int, list[GameCard]]:
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None:
             return 0, []
-        total = self._session.scalar(
-            select(func.count()).select_from(Game).where(Game.player_id == player.id)
-        )
+        total = self._session.scalar(select(func.count()).select_from(Game).where(Game.player_id == player.id))
         rows = self._session.scalars(
             select(Game)
             .options(selectinload(Game.moves))
@@ -118,9 +108,7 @@ class SqlGameStore:
 
     def game_detail(self, internal_id: str) -> GameDetail | None:
         game = self._session.scalar(
-            select(Game)
-            .options(selectinload(Game.moves), selectinload(Game.player))
-            .where(Game.id == int(internal_id))
+            select(Game).options(selectinload(Game.moves), selectinload(Game.player)).where(Game.id == int(internal_id))
         )
         if game is None:
             return None
@@ -143,6 +131,8 @@ class SqlGameStore:
                 played_uci=move.uci,
                 best_uci=move.best_uci,
                 reply_uci=reply_uci,
+                best_line=blunder.best_line,
+                single_best=blunder.single_best,
             )
             for move, blunder, reply_uci in notes
         )
@@ -162,42 +152,32 @@ class SqlGameStore:
             )
             for move in sorted(game.moves, key=lambda item: item.ply_number)
         )
-        return GameDetail(
-            username=game.player.chesscom_username, card=_card(game), blunders=blunders, moves=moves
-        )
+        return GameDetail(username=game.player.chesscom_username, card=_card(game), blunders=blunders, moves=moves)
 
     def library_counts(self, username: str) -> tuple[int, int, int]:
         """Games stored, analyzed, and fully scored for this player, without reading any blunder."""
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None:
             return 0, 0, 0
         return self._counts(player.id)
 
     def _counts(self, player_id: int) -> tuple[int, int, int]:
         total = int(
-            self._session.scalar(select(func.count()).select_from(Game).where(Game.player_id == player_id))
-            or 0
+            self._session.scalar(select(func.count()).select_from(Game).where(Game.player_id == player_id)) or 0
         )
         analyzed = int(
             self._session.scalar(
-                select(func.count())
-                .select_from(Game)
-                .where(Game.player_id == player_id, Game.analyzed_at.is_not(None))
+                select(func.count()).select_from(Game).where(Game.player_id == player_id, Game.analyzed_at.is_not(None))
             )
             or 0
         )
         waiting = int(
-            self._session.scalar(select(func.count()).select_from(self._waiting_games(player_id).subquery()))
-            or 0
+            self._session.scalar(select(func.count()).select_from(self._waiting_games(player_id).subquery())) or 0
         )
         return total, analyzed, total - waiting
 
     def library_report(self, username: str) -> LibraryReport:
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None:
             return LibraryReport(0, 0, 0, ())
         total, analyzed, scored = self._counts(player.id)
@@ -215,7 +195,9 @@ class SqlGameStore:
                 Move.fen_before,
                 Move.uci,
                 Move.best_uci,
-                _Reply.best_uci,
+                _Reply.best_uci.label("reply_uci"),
+                Blunder.best_line,
+                Blunder.single_best,
             )
             .join(Blunder, Blunder.move_id == Move.id)
             .outerjoin(_Reply, _REPLY_JOIN)
@@ -225,38 +207,54 @@ class SqlGameStore:
         ).all()
         notes = tuple(
             (
-                str(game_id),
+                str(row.game_id),
                 make_blunder_note(
-                    san=san,
-                    ply=ply,
-                    phase=phase,
-                    severity_cp=severity,
-                    square=square,
-                    under_time_pressure=pressure,
-                    fen=fen,
-                    played_uci=played,
-                    best_uci=best,
-                    reply_uci=reply,
+                    san=row.move_san,
+                    ply=row.ply_number,
+                    phase=row.phase,
+                    severity_cp=row.blunder_severity_cp,
+                    square=row.board_region,
+                    under_time_pressure=row.under_time_pressure,
+                    fen=row.fen_before,
+                    played_uci=row.uci,
+                    best_uci=row.best_uci,
+                    reply_uci=row.reply_uci,
+                    best_line=row.best_line,
+                    single_best=row.single_best,
                 ),
             )
-            for game_id, san, ply, phase, severity, square, pressure, fen, played, best, reply in rows
+            for row in rows
         )
-        return LibraryReport(total, analyzed, scored, notes)
+        return LibraryReport(total, analyzed, scored, notes, self._report_games(player.id))
+
+    def _report_games(self, player_id: int) -> tuple[ReportGame, ...]:
+        rows = self._session.execute(
+            select(Game.id, Game.raw_json, Game.opening, Game.result, Game.player_color, Game.played_at)
+            .where(Game.player_id == player_id, Game.analyzed_at.is_not(None))
+            .order_by(Game.played_at.desc().nulls_last(), Game.id.desc())
+        ).all()
+        return tuple(
+            ReportGame(
+                id=str(row.id),
+                opponent=opponent_name(row.raw_json or {}, row.player_color),
+                opening=row.opening,
+                result=row.result,
+                player_color=row.player_color,
+                played_at=None if row.played_at is None else row.played_at.isoformat(),
+            )
+            for row in rows
+        )
 
     def unscored_ids(self, username: str, limit: int) -> list[str]:
-        player = self._session.scalar(
-            select(Player).where(Player.chesscom_username == username.casefold())
-        )
+        player = self._session.scalar(select(Player).where(Player.chesscom_username == username.casefold()))
         if player is None or limit < 1:
             return []
         rows = self._session.scalars(
-            self._waiting_games(player.id)
-            .order_by(Game.played_at.desc().nulls_last(), Game.id.desc())
-            .limit(limit)
+            self._waiting_games(player.id).order_by(Game.played_at.desc().nulls_last(), Game.id.desc()).limit(limit)
         ).all()
         return [str(game_id) for game_id in rows]
 
-    def _waiting_games(self, player_id: int) -> Select[tuple[int]]:
+    def _waiting_games(self, player_id: int) -> Select[Any]:
         missing_suggestion = exists(
             select(Move.id).where(
                 Move.game_id == Game.id,
@@ -264,15 +262,14 @@ class SqlGameStore:
                 Move.best_uci.is_(None),
             )
         )
+        unchecked_puzzle = exists(select(Blunder.id).where(Blunder.game_id == Game.id, Blunder.single_best.is_(None)))
         return select(Game.id).where(
             Game.player_id == player_id,
-            or_(Game.analyzed_at.is_(None), missing_suggestion),
+            or_(Game.analyzed_at.is_(None), missing_suggestion, unchecked_puzzle),
         )
 
     def load_game(self, internal_id: str) -> StoredGame | None:
-        game = self._session.scalar(
-            select(Game).options(selectinload(Game.moves)).where(Game.id == int(internal_id))
-        )
+        game = self._session.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == int(internal_id)))
         if game is None:
             return None
         clocks = {move.ply_number: move.clock_remaining_seconds for move in game.moves}
@@ -293,18 +290,43 @@ class SqlGameStore:
         A blank string means the engine had no suggestion. NULL means the game
         was scored before that suggestion was stored, so it can be scored once more.
         """
-        game = self._session.scalar(
-            select(Game).options(selectinload(Game.moves)).where(Game.id == int(internal_id))
-        )
+        game = self._session.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == int(internal_id)))
         if game is None or game.analyzed_at is None:
             return False
-        return all(move.best_uci is not None for move in game.moves if move.is_blunder)
+        if any(move.best_uci is None for move in game.moves if move.is_blunder):
+            return False
+        return not self.unchecked_puzzles(internal_id)
+
+    def unchecked_puzzles(self, internal_id: str) -> list[tuple[int, str, str]]:
+        """Ply, position, and best move of each blunder PUZ-02 has not checked.
+
+        Empty when a better move is missing too: that game needs a full score first.
+        """
+        rows = self._session.execute(
+            select(Move.ply_number, Move.fen_before, Move.best_uci)
+            .join(Blunder, Blunder.move_id == Move.id)
+            .where(Blunder.game_id == int(internal_id), Blunder.single_best.is_(None))
+            .order_by(Move.ply_number)
+        ).all()
+        found = [(ply, fen, best) for ply, fen, best in rows if best is not None]
+        return found if len(found) == len(rows) else []
+
+    def save_puzzle_checks(self, internal_id: str, checks: dict[int, PuzzleCheck]) -> None:
+        rows = self._session.execute(
+            select(Blunder, Move.ply_number)
+            .join(Move, Move.id == Blunder.move_id)
+            .where(Blunder.game_id == int(internal_id))
+        ).all()
+        for blunder, ply in rows:
+            check = checks.get(ply)
+            if check is not None:
+                blunder.best_line = " ".join(check.line)
+                blunder.single_best = check.single_best
+        self._session.commit()
 
     def save_analysis(self, internal_id: str, analyzed: list[AnalyzedMove]) -> int:
         """Write evals onto the stored moves and add one blunder row per player blunder."""
-        game = self._session.scalar(
-            select(Game).options(selectinload(Game.moves)).where(Game.id == int(internal_id))
-        )
+        game = self._session.scalar(select(Game).options(selectinload(Game.moves)).where(Game.id == int(internal_id)))
         if game is None:
             raise KeyError(internal_id)
         self._session.execute(delete(Blunder).where(Blunder.game_id == game.id))
@@ -329,6 +351,8 @@ class SqlGameStore:
                         player_id=game.player_id,
                         phase=item.judgement.phase,
                         under_time_pressure=item.judgement.under_time_pressure,
+                        best_line=None if item.puzzle is None else " ".join(item.puzzle.line),
+                        single_best=None if item.puzzle is None else item.puzzle.single_best,
                     )
                 )
                 blunders += 1
@@ -350,6 +374,7 @@ class SqlGameStore:
                     played_at=game.played_at,
                     raw_json=game.metadata,
                     player_color=game.player_color,
+                    opening=game.opening,
                 )
                 self._session.add(row)
                 self._session.flush()

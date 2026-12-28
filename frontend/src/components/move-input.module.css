@@ -1,0 +1,22 @@
+.details {
+  width: min(100%, 22rem);
+}
+
+.details summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: var(--space-8);
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+}
+
+.form > :first-child {
+  width: 100%;
+}

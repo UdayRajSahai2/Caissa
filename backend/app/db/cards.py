@@ -30,6 +30,8 @@ class BlunderNote:
     best_san: str
     reply_uci: str
     reply_san: str
+    best_line: tuple[tuple[str, str], ...]
+    single_best: bool
 
 
 def make_blunder_note(
@@ -44,6 +46,8 @@ def make_blunder_note(
     played_uci: str,
     best_uci: str | None,
     reply_uci: str | None = None,
+    best_line: str | None = None,
+    single_best: bool | None = None,
 ) -> BlunderNote:
     """reply_uci is the engine's best move for the opponent right after the blunder.
 
@@ -65,6 +69,8 @@ def make_blunder_note(
         best_san=best_san,
         reply_uci=reply,
         reply_san=reply_san,
+        best_line=line_names(fen, best_line or ""),
+        single_best=bool(single_best),
     )
 
 
@@ -87,13 +93,34 @@ def move_names(fen: str, played_uci: str, best_uci: str, reply_uci: str) -> tupl
     return best_san, _san(board, reply_uci)
 
 
+@lru_cache(maxsize=16_384)
+def line_names(fen: str, line: str) -> tuple[tuple[str, str], ...]:
+    """The engine's line as (UCI, readable name) pairs. Stops at a move that does not fit the board."""
+    if not line:
+        return ()
+    named: list[tuple[str, str]] = []
+    try:
+        board = chess.Board(fen)
+        for uci in line.split():
+            move = chess.Move.from_uci(uci)
+            if not board.is_legal(move):
+                break
+            named.append((uci, board.san(move)))
+            board.push(move)
+    except ValueError:  # an unreadable FEN or UCI move
+        pass
+    return tuple(named)
+
+
 def _san(board: chess.Board, uci: str) -> str:
     if len(uci) < 4:
         return ""
     try:
-        return board.san(chess.Move.from_uci(uci))
-    except ValueError:  # python-chess move errors all subclass ValueError
+        move = chess.Move.from_uci(uci)
+    except ValueError:
         return ""
+    # san() raises AssertionError, not ValueError, for a move that is not legal here.
+    return board.san(move) if board.is_legal(move) else ""
 
 
 @dataclass(frozen=True)
@@ -122,8 +149,21 @@ class GameDetail:
 
 
 @dataclass(frozen=True)
+class ReportGame:
+    """WRP-01 and WRP-04: one scored game, for opening results, the trend, and naming a game."""
+
+    id: str
+    opponent: str
+    opening: str
+    result: str
+    player_color: str
+    played_at: str | None
+
+
+@dataclass(frozen=True)
 class LibraryReport:
     games_total: int
     games_analyzed: int
     games_scored: int
     blunders: tuple[tuple[str, BlunderNote], ...]
+    games: tuple[ReportGame, ...] = ()
